@@ -176,8 +176,8 @@ class _AdminLogin extends StatefulWidget {
 }
 
 class _AdminLoginState extends State<_AdminLogin> {
-  late final email = TextEditingController(text: widget.c.local.lastEmail);
-  final pw = TextEditingController();
+  late final email = TextEditingController(text: widget.c.local.lastEmail.isEmpty ? 'trainer@demo.jp' : widget.c.local.lastEmail);
+  final pw = TextEditingController(text: 'demo1234');
   @override
   Widget build(BuildContext context) {
     final c = widget.c;
@@ -231,37 +231,19 @@ class _MfaState extends State<_Mfa> {
   @override
   void initState() {
     super.initState();
-    widget.c.sms.addListener(_onSms);
+    widget.c.codeFill.addListener(_fill);
   }
 
   @override
   void dispose() {
-    widget.c.sms.removeListener(_onSms);
+    widget.c.codeFill.removeListener(_fill);
     super.dispose();
   }
 
-  /// SMSが届いたら、端末の通知のように上部に表示する（タップでコードを入力）
-  void _onSms() {
-    final v = widget.c.sms.value;
-    if (v == null || !mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentMaterialBanner()
-      ..showMaterialBanner(MaterialBanner(
-        leading: const Icon(Icons.sms_outlined),
-        content: Text('メッセージ\n【KEEP90】確認コードは $v です。10分間有効です。'),
-        actions: [
-          TextButton(
-            onPressed: () {
-              code.text = v;
-              ScaffoldMessenger.of(context).hideCurrentMaterialBanner();
-            },
-            child: const Text('コードを入力'),
-          ),
-        ],
-      ));
-    Timer(const Duration(seconds: 12), () {
-      if (mounted) ScaffoldMessenger.of(context).hideCurrentMaterialBanner();
-    });
+  /// 画面上部のSMS通知をタップすると、確認コードを入力する
+  void _fill() {
+    final v = widget.c.codeFill.value;
+    if (v != null) code.text = v;
   }
 
   @override

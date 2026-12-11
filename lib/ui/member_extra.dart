@@ -32,17 +32,30 @@ class QuickMenu extends StatelessWidget {
     final cps = myCoupons(s, m).length;
     final cn = crowd(s, m.store, DateTime.now().hour);
     final bd = badges(s, m);
-    Widget tile(String t, String sub, VoidCallback onTap, {bool strong = false}) => Expanded(
+    Widget tile(IconData icon, Color col, String t, String sub, VoidCallback onTap, {bool strong = false}) => Expanded(
           child: Card(
             margin: const EdgeInsets.all(4),
             child: InkWell(
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(20),
               onTap: onTap,
               child: Padding(
                 padding: const EdgeInsets.all(12),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(t, style: const TextStyle(fontWeight: FontWeight.w700)),
-                  Text(sub, style: TextStyle(fontSize: 12, color: strong ? _accent : Colors.grey, fontWeight: strong ? FontWeight.w700 : null)),
+                child: Row(children: [
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(color: col.withValues(alpha: .14), borderRadius: BorderRadius.circular(12)),
+                    child: Icon(icon, color: col, size: 20),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(t, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
+                      Text(sub,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 12, color: strong ? _accent : Colors.grey, fontWeight: strong ? FontWeight.w700 : null)),
+                    ]),
+                  ),
                 ]),
               ),
             ),
@@ -50,12 +63,12 @@ class QuickMenu extends StatelessWidget {
         );
     return Column(children: [
       Row(children: [
-        tile('クラス予約', rv > 0 ? '予約 $rv件' : '空きを見る', () => _open(context, () => ClassPage(c: c, m: m), 'SCR-M11')),
-        tile('クーポン', cps > 0 ? '$cps枚 使えます' : 'なし', () => _open(context, () => CouponPage(c: c, m: m), 'SCR-M12'), strong: cps > 0),
+        tile(Icons.event_available, const Color(0xFF2F80ED), 'クラス予約', rv > 0 ? '予約 $rv件' : '空きを見る', () => _open(context, () => ClassPage(c: c, m: m), 'SCR-M11')),
+        tile(Icons.confirmation_number_outlined, _accent, 'クーポン', cps > 0 ? '$cps枚 使えます' : 'なし', () => _open(context, () => CouponPage(c: c, m: m), 'SCR-M12'), strong: cps > 0),
       ]),
       Row(children: [
-        tile('混雑状況', crowdLabel(cn), () => _open(context, () => CrowdPage(c: c, m: m), 'SCR-M13')),
-        tile('バッジ', '${bd.where((b) => b.$4).length}/${bd.length} 獲得', () => _open(context, () => BadgePage(c: c, m: m), 'SCR-M14')),
+        tile(Icons.groups_outlined, const Color(0xFF16A34A), '混雑状況', crowdLabel(cn), () => _open(context, () => CrowdPage(c: c, m: m), 'SCR-M13')),
+        tile(Icons.emoji_events_outlined, const Color(0xFFD97706), 'バッジ', '${bd.where((b) => b.$4).length}/${bd.length} 獲得', () => _open(context, () => BadgePage(c: c, m: m), 'SCR-M14')),
       ]),
       const SizedBox(height: 8),
     ]);

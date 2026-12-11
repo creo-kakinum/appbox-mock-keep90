@@ -107,6 +107,9 @@ class AppController extends ChangeNotifier {
   /// SMSで届いた確認コード（モックでは画面上の通知として表示する）
   final ValueNotifier<String?> sms = ValueNotifier<String?>(null);
 
+  /// 通知をタップしたときに確認コード欄へ入れる値
+  final ValueNotifier<String?> codeFill = ValueNotifier<String?>(null);
+
   String memberError = '';
   String adminError = '';
   String memberScreenId = '';
@@ -460,6 +463,8 @@ class AppController extends ChangeNotifier {
       ..tel = tel;
     saveLocal();
     final code = local.code;
+    sms.value = null;
+    codeFill.value = null;
     Timer(const Duration(milliseconds: 900), () => sms.value = code);
   }
 

@@ -152,13 +152,11 @@ td.r,th.r{text-align:right;white-space:nowrap}
 <div class="pn" id="panel"></div>
 </section>
 </main>
-<button class="pri fbb" data-act="fbOpen">指摘・要望を送る</button>
 <div class="toast" id="toast"></div>
 <div class="sms" id="sms" data-act="sms" role="status"></div>
 <div id="modal"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js" defer></script>
-<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" defer></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -187,7 +185,7 @@ const SCEN={standard:'標準：入会3週目の会員',lapse:'来店途切れが
 const CHECKS=[
  ['同意・通知許可・ログインを行う','REQ-001〜003'],['会員証のQRが60秒ごとに変わる','REQ-005'],['受付でQRを読み取り、スタンプが付く','REQ-005・007・020'],['日付を進め、途切れ通知が届く（週2回まで）','REQ-008'],['通知設定をオフにすると届かない','REQ-010'],['AIコーチに相談する','生成AI'],
  ['5回誤入力でロック、SMS確認コードでログイン','REQ-011'],['権限のない画面が開けない','REQ-012'],['フォロー対象に声かけを記録（3操作以内）','REQ-014・015'],['AIで文面を作りメッセージを送る','REQ-016'],['プログラム設定を変え、新規入会者から適用','REQ-017'],['継続率レポートで比較対象との差を見る','REQ-018・019'],
- ['休会明け14日前に案内が届く','REQ-009'],['退会の翌日に利用停止になる','REQ-021'],['アカウント削除を申請する','REQ-004'],['規約改訂で再同意を求められる','REQ-001'],['指摘を送る（画面ID・端末・日時が付く）','REQ-025'],['シナリオで初期化する','REQ-026'],['クーポンを受け取り、使う','追加機能'],['クラスを予約し、前日にリマインドが届く','追加機能'],['混雑状況とバッジを見る','追加機能'],['対象を絞ってお知らせとクーポンを配信','追加機能'],['ダッシュボードと離脱リスクを確認','追加機能']];
+ ['休会明け14日前に案内が届く','REQ-009'],['退会の翌日に利用停止になる','REQ-021'],['アカウント削除を申請する','REQ-004'],['規約改訂で再同意を求められる','REQ-001'],['シナリオで初期化する','REQ-026'],['クーポンを受け取り、使う','追加機能'],['クラスを予約し、前日にリマインドが届く','追加機能'],['混雑状況とバッジを見る','追加機能'],['対象を絞ってお知らせとクーポンを配信','追加機能'],['ダッシュボードと離脱リスクを確認','追加機能']];
 
 /* ---------- 初期データ ---------- */
 function newMember(id,name,store,join){return{id,name,store,join,status:'在籍',visits:[],notif:{lapse:true,program:true,msg:true,comeback:true,class:true,info:true},pw:null,tel:String(1000+hash(id)%9000)}}
@@ -523,7 +521,7 @@ const acc=()=>S.accounts.find(a=>a.email===LOC.a.user);
 const maskTel=t=>String(t||'').replace(/^(\d{3})-?\d{4}-?(\d{4})$/,'$1-****-$2');
 let smsT=0;
 function sendCode(tel){const A=LOC.a;A.code=String(Math.floor(100000+Math.random()*900000));A.codeAt=Date.now();A.tel=tel||A.tel;saveLoc();
-  setTimeout(()=>{const e=$('#sms');e.innerHTML=`<div class="row"><b>メッセージ</b><small>今</small></div><div><b>KEEP90</b></div><div>【KEEP90】確認コードは <b class="num">${A.code}</b> です。10分間有効です。</div><small>タップしてコードを入力</small>`;e.classList.add('on');clearTimeout(smsT);smsT=setTimeout(()=>e.classList.remove('on'),12000)},900);}
+  setTimeout(()=>{const e=$('#sms');e.innerHTML=`<div class="row"><b>メッセージ</b><small>今</small></div><div><b>KEEP90</b></div><div>【KEEP90】確認コードは <b class="num">${A.code}</b> です。10分間有効です。</div><small>タップしてコードを入力</small>`;e.classList.add('on');const mc=$('#mc');if(mc){mc.value=A.code}clearTimeout(smsT);smsT=setTimeout(()=>e.classList.remove('on'),12000)},900);}
 function scanOpen(){
   const me=mem(LOC.m.login),auto=me&&me.status==='在籍'&&!me.stopped?me.id:null;
   const act=S.members.filter(m=>m.status==='在籍'&&!m.deleted&&(!acc().store||m.store===acc().store));
@@ -679,8 +677,7 @@ function renderPanel(){
   <h4>テスター向け情報</h4><div class="ev" style="max-height:none"><div>会員アプリ：会員番号 M001〜M120、パスワード <b>0000</b>（ログイン画面に入力済み）</div><div>管理Web：パスワード <b>demo1234</b>。確認コードはSMSの通知として画面右上に届きます（タップで自動入力）</div>${S.accounts.map(a=>`<div class="row"><span>${esc(a.email)}<br><span class="mut">${ROLES[a.role]}${a.store?'・'+esc(store(a.store).name):''}${a.mfa?'':'・多要素認証 未設定'}</span></span><button data-act="fillA" data-v="${esc(a.email)}" style="min-height:34px">入力</button></div>`).join('')}</div>
   <h4>検証シナリオ <span>${done}/${CHECKS.length}</span></h4><div class="ev" style="max-height:220px">${CHECKS.map(([t,r],i)=>`<label style="display:flex;gap:8px;align-items:flex-start;margin:4px 0;color:var(--ink);font-size:12px"><input type="checkbox" data-act="chk" data-v="${i}" ${LOC.checks[i]?'checked':''} style="width:18px;min-height:18px;margin-top:2px">${esc(t)} <span class="mut">${r}</span></label>`).join('')}</div>
   <h4>検証データの初期化（クレオ管理者）</h4><select id="ps">${Object.entries(SCEN).map(([k,v])=>`<option value="${k}" ${S.scenario===k?'selected':''}>${v}</option>`).join('')}</select><div class="g" style="margin-top:6px"><button data-act="preset">このシナリオで初期化</button><button data-act="pfresh">この端末を初回起動に</button></div>
-  <h4>処理の記録</h4><div class="ev">${S.events.map(e=>`<div>${esc(e)}</div>`).join('')||'<div class="mut">まだありません</div>'}</div>
-  <h4>届いた指摘 <span>${fbl.length}件</span></h4><div class="ev" style="max-height:320px">${fbl.slice(0,30).map((f,i)=>{const pol=f.policy||(LOC.fbDone[f.ts]||'');return `<div><b>${esc(f.cat)}</b> ${esc(f.text)}<br><span class="mut">${esc(f.screen)}・${esc(f.device)}・${esc(f.at)}${f.shot?'・画像あり':''}</span>${f.ai?`<div class="aichip" style="display:flex">AIの分類：${esc(f.ai)}</div>`:''}<div class="row" style="justify-content:flex-start;gap:4px;margin:4px 0">${['反映','次期','対応しない'].map(p=>`<button data-act="fbPol" data-v="${i}" data-p="${p}" style="min-height:30px;font-size:11px;padding:0 8px;${pol===p?'background:var(--ink);color:var(--bg)':''}">${p}</button>`).join('')}${f.ai?'':`<button data-act="fbAI" data-v="${i}" style="min-height:30px;font-size:11px;padding:0 8px">AIで分類</button>`}</div></div>`}).join('')||'<div class="mut">まだありません</div>'}</div>`;
+  <h4>処理の記録</h4><div class="ev">${S.events.map(e=>`<div>${esc(e)}</div>`).join('')||'<div class="mut">まだありません</div>'}</div>`;
 }
 
 /* ---------- 共通 ---------- */
@@ -779,11 +776,6 @@ document.addEventListener('click',e=>{
   case 'preset':confirmBox(`「${SCEN[$('#ps').value]}」の初期データに戻します。共有中の全テスターの画面が初期状態になります。`,'presetGo');$('#modal').dataset.sc=$('#ps').value;break;
   case 'presetGo':{const rv=S.rev,keepAcc=S.accounts;S=seed($('#modal').dataset.sc);S.rev=rv;S.accounts=keepAcc.map(x=>({...x,fail:0,lock:0}));Object.assign(LOC.m,{tab:'home',login:'M001',seenN:0,seenV:null});LOC.chat={};lastCheck=null;modal('');saveLoc();save();toast('初期化しました（管理Webの利用者と認証設定は残します）');break}
   case 'pfresh':LOC={...LOC,m:{tab:'home'},a:{page:'follow'},offline:false,chat:{}};saveLoc();render();toast('この端末のアプリを初回起動の状態に戻しました');break;
-  case 'fbPol':{const fbl=FB.length?FB:(ld('keep90-fb')||[]);const f=fbl[v];if(!f)return;if(db&&f._id){const {_id,...rest}=f;db.doc('feedback/'+_id).set({...rest,policy:t.dataset.p}).catch(()=>{})}else{LOC.fbDone[f.ts]=t.dataset.p;saveLoc();renderPanel()}break}
-  case 'fbAI':{const fbl=FB.length?FB:(ld('keep90-fb')||[]);const f=fbl[v];if(!f)return;t.disabled=true;t.textContent='分類中…';
-    aiStream(`アプリのモック検証で顧客から届いた指摘を分類してください。「種類（不具合／要望／文言・表示／仕様の確認）／重要度（高・中・低）／方針案（反映／次期／対応しない／回答）」の形式で、1行だけ出力してください。\n画面：${f.screen}\n指摘：${f.text}`,()=>fbClassify(f),()=>{}).then(txt=>{const res=txt.trim().split('\n')[0].slice(0,80);if(db&&f._id){const {_id,...rest}=f;db.doc('feedback/'+_id).set({...rest,ai:res}).catch(()=>{})}else{const l=ld('keep90-fb')||[];const x=l.find(y=>y.ts===f.ts);if(x){x.ai=res;sv('keep90-fb',l)}renderPanel()}});break}
-  case 'fbOpen':fbOpen();break;
-  case 'fbSend':fbSend();break;
   }
 });
 document.addEventListener('change',e=>{const t=e.target;
@@ -826,20 +818,6 @@ document.addEventListener('submit',async e=>{
     S.programs.push(np);S.templates=String(fd.get('tpl')).split('\n').map(s=>s.trim()).filter(Boolean);
     log(S,a.name,'プログラム設定変更',`第${np.ver}版`,`途切れ${old.gap}日・必要${old.need}週`,`途切れ${np.gap}日・必要${np.need}週（${fmt(S.today)}以降の入会者）`);document.activeElement.blur();save();toast(`第${np.ver}版を登録しました（${fmt(S.today)}以降の入会者に適用）`)}
 });
-function fbOpen(){
-  const scr=LOC.view==='a'?aSid:LOC.view==='p'?'SCR-P01':mSid;const sc=innerWidth>=960?`${mSid}／${aSid}`:scr;
-  modal(`<b>指摘・要望を送る</b><p class="mut">画面ID・端末・日時・スクリーンショットは自動で付きます。</p><label>種類</label><select id="fbc"><option>不具合</option><option>要望</option><option>質問</option><option>文言</option></select><label for="fbt">内容</label><textarea id="fbt" rows="4" placeholder="例：途切れ通知の文面がきつく感じる"></textarea><p class="mut">画面ID：${esc(sc)}</p><div class="g2" style="grid-template-columns:1fr 1fr;gap:8px"><button data-act="mclose">キャンセル</button><button class="pri" data-act="fbSend">送信</button></div>`);
-  $('#modal').dataset.scr=sc;
-}
-async function fbSend(){
-  const text=$('#fbt').value.trim();if(!text){toast('内容を入力してください');return}
-  const ua=navigator.userAgent,device=/iPhone/.test(ua)?'iPhone':/Android/.test(ua)?'Android':/iPad/.test(ua)?'iPad':/Mac/.test(ua)?'Mac':/Windows/.test(ua)?'Windows':'その他';
-  const item={cat:$('#fbc').value,text,screen:$('#modal').dataset.scr,device:`${device}・${innerWidth}×${innerHeight}`,at:new Date().toLocaleString('ja-JP'),simDay:fmt(S.today),ts:Date.now(),shot:''};
-  modal('<b>送信中…</b><p class="mut">スクリーンショットを作成しています</p>');
-  try{if(window.html2canvas){const tg=LOC.view==='a'&&innerWidth<960?$('#admin'):LOC.view==='p'&&innerWidth<960?$('#panel'):$('.phone');const c=await html2canvas(tg,{scale:.5,logging:false});item.shot=c.toDataURL('image/jpeg',.5);if(item.shot.length>200000)item.shot=''}}catch(e){}
-  try{if(db){await db.doc('feedback/fb'+item.ts+CLIENT).set(item)}else{const l=ld('keep90-fb')||[];l.unshift(item);sv('keep90-fb',l.slice(0,50))}toast('送信しました。ありがとうございます')}catch(e){const l=ld('keep90-fb')||[];l.unshift(item);sv('keep90-fb',l.slice(0,50));toast('端末内に保存しました')}
-  modal('');renderPanel();
-}
 addEventListener('online',()=>render());addEventListener('offline',()=>render());
 setInterval(()=>{$('#clock').textContent=nowS()},10000);$('#clock').textContent=nowS();
 

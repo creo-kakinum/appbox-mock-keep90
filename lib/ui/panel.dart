@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../ai.dart';
 import '../controller.dart';
 import '../engine.dart';
 import '../models.dart';
@@ -17,41 +16,6 @@ class _ScenarioPanelState extends State<ScenarioPanel> {
   String? visitId = 'M001';
   String? memberId = 'M001';
   String scenario = 'standard';
-  final Set<int> classifying = {};
-
-  String _classifyLocal(String t) {
-    var k = '要望';
-    var lv = '中';
-    var pol = '次期';
-    if (RegExp('動かな|エラー|落ち|表示されな|おかしい|できない|固ま').hasMatch(t)) {
-      k = '不具合';
-      lv = RegExp('できない|動かな').hasMatch(t) ? '高' : '中';
-      pol = '反映';
-    } else if (RegExp('文言|表現|言い方|きつい|わかりにく|分かりにく').hasMatch(t)) {
-      k = '文言・表示';
-      lv = '低';
-      pol = '反映';
-    } else if (RegExp(r'\?|？|どう|なぜ').hasMatch(t)) {
-      k = '仕様の確認';
-      lv = '低';
-      pol = '回答';
-    }
-    return '$k／重要度 $lv／方針案：$pol';
-  }
-
-  Future<void> _classify(Map<String, dynamic> f) async {
-    final ts = (f['ts'] as num).toInt();
-    setState(() => classifying.add(ts));
-    var out = '';
-    await for (final t in Ai.ask(
-        'アプリのモック検証で顧客から届いた指摘を分類してください。「種類（不具合／要望／文言・表示／仕様の確認）／重要度（高・中・低）／方針案（反映／次期／対応しない／回答）」の形式で、1行だけ出力してください。\n画面：${f['screen']}\n指摘：${f['text']}',
-        () => _classifyLocal('${f['text']}'))) {
-      out = t;
-    }
-    final line = out.trim().split('\n').first;
-    await widget.c.repo.updateFeedback({...f, 'ai': line.length > 80 ? line.substring(0, 80) : line});
-    if (mounted) setState(() => classifying.remove(ts));
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -156,38 +120,6 @@ class _ScenarioPanelState extends State<ScenarioPanel> {
               if (s.events.isEmpty) Text('まだありません', style: small),
               for (final e in s.events.take(40)) Padding(padding: const EdgeInsets.symmetric(vertical: 2), child: Text(e, style: small)),
             ]),
-          ),
-          h('届いた指摘'),
-          StreamBuilder<List<Map<String, dynamic>>>(
-            stream: c.repo.watchFeedback(),
-            builder: (context, snap) {
-              final list = snap.data ?? const <Map<String, dynamic>>[];
-              if (list.isEmpty) return Text('まだありません', style: small);
-              return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                for (final f in list.take(30))
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 6),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('[${f['cat']}] ${f['text']}'),
-                      Text('${f['screen']}・${f['device']}・${f['at']}${'${f['shot'] ?? ''}'.isNotEmpty ? '・画像あり' : ''}', style: const TextStyle(fontSize: 11, color: Colors.grey)),
-                      if (f['ai'] != null) Text('✦ AIの分類：${f['ai']}', style: const TextStyle(fontSize: 12)),
-                      Wrap(spacing: 4, children: [
-                        for (final p in ['反映', '次期', '対応しない'])
-                          ChoiceChip(
-                            label: Text(p, style: const TextStyle(fontSize: 11)),
-                            selected: f['policy'] == p,
-                            onSelected: (_) => c.repo.updateFeedback({...f, 'policy': p}),
-                          ),
-                        if (f['ai'] == null)
-                          ActionChip(
-                            label: Text(classifying.contains((f['ts'] as num).toInt()) ? '分類中…' : 'AIで分類', style: const TextStyle(fontSize: 11)),
-                            onPressed: classifying.contains((f['ts'] as num).toInt()) ? null : () => _classify(f),
-                          ),
-                      ]),
-                    ]),
-                  ),
-              ]);
-            },
           ),
           const SizedBox(height: 8),
           Text('保存先：${c.repo.label}', style: const TextStyle(fontSize: 12, color: Colors.grey)),

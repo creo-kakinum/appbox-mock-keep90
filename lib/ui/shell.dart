@@ -1,9 +1,6 @@
-import 'dart:convert';
-import 'dart:ui' as ui;
+import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 
 import '../controller.dart';
 import '../engine.dart';
@@ -12,8 +9,11 @@ import 'admin.dart';
 import 'member.dart';
 import 'panel.dart';
 
-/// 全体の枠。モックでは「モック版」表示（REQ-GYM-027）と、会員アプリ／管理Web／操作パネルの切替、
-/// 指摘の送信（REQ-GYM-025）を持つ。本番ビルド（APP_ENV=prod）ではこれらを含めない。
+const _ink = Color(0xFF13171C);
+const _accent = Color(0xFFFF5A1F);
+
+/// 全体の枠。モックでは「モック版」表示（REQ-GYM-027）と、会員アプリ／管理Web／操作パネルの切替を持つ。
+/// 本番ビルド（APP_ENV=prod）ではこれらを含めない。
 class Shell extends StatefulWidget {
   const Shell({super.key, required this.c});
   final AppController c;
@@ -24,7 +24,8 @@ class Shell extends StatefulWidget {
 
 class _ShellState extends State<Shell> {
   int view = 0;
-  final _shotKey = GlobalKey();
+  String? sms;
+  Timer? _smsTimer;
 
   static const target = String.fromEnvironment('APP_TARGET', defaultValue: 'member');
 
@@ -32,11 +33,14 @@ class _ShellState extends State<Shell> {
   void initState() {
     super.initState();
     widget.c.toast.addListener(_onToast);
+    widget.c.sms.addListener(_onSms);
   }
 
   @override
   void dispose() {
     widget.c.toast.removeListener(_onToast);
+    widget.c.sms.removeListener(_onSms);
+    _smsTimer?.cancel();
     super.dispose();
   }
 
@@ -49,6 +53,19 @@ class _ShellState extends State<Shell> {
     widget.c.toast.value = null;
   }
 
+  /// SMSの確認コード（モック）：端末の通知のように画面上部に表示する。タップでコードを入力
+  void _onSms() {
+    final v = widget.c.sms.value;
+    if (v == null || !mounted) return;
+    setState(() => sms = v);
+    // スマホの「メッセージから自動入力」と同じように、届いたコードを確認コード欄に入れる
+    widget.c.codeFill.value = v;
+    _smsTimer?.cancel();
+    _smsTimer = Timer(const Duration(seconds: 15), () {
+      if (mounted) setState(() => sms = null);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = widget.c;
@@ -59,112 +76,32 @@ class _ShellState extends State<Shell> {
       body = IndexedStack(index: view, children: [MemberApp(c: c), AdminApp(c: c), ScenarioPanel(c: c)]);
     }
     return Scaffold(
-      body: SafeArea(
-        child: Column(children: [
-          if (Env.isMock) _MockBar(c: c),
-          if (Env.isMock)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(10, 8, 10, 4),
-              child: SegmentedButton<int>(
-                showSelectedIcon: false,
-                segments: const [
-                  ButtonSegment(value: 0, label: Text('会員アプリ')),
-                  ButtonSegment(value: 1, label: Text('管理Web')),
-                  ButtonSegment(value: 2, label: Text('操作パネル')),
-                ],
-                selected: {view},
-                onSelectionChanged: (v) => setState(() => view = v.first),
-              ),
-            ),
-          Expanded(child: RepaintBoundary(key: _shotKey, child: body)),
-        ]),
-      ),
-      floatingActionButton: Env.isMock
-          ? Padding(
-              padding: EdgeInsets.only(bottom: view == 0 ? 70 : 0),
-              child: FloatingActionButton.extended(
-                onPressed: () => _feedback(context),
-                icon: const Icon(Icons.rate_review_outlined),
-                label: const Text('指摘'),
-              ),
-            )
-          : null,
-    );
-  }
-
-  String _screenId() {
-    if (view == 2) return 'SCR-P01';
-    return view == 0 ? widget.c.memberScreenId : widget.c.adminScreenId;
-  }
-
-  Future<String> _shot() async {
-    try {
-      final b = _shotKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
-      if (b == null) return '';
-      final img = await b.toImage(pixelRatio: 0.45);
-      final data = await img.toByteData(format: ui.ImageByteFormat.png);
-      if (data == null) return '';
-      final s = base64Encode(data.buffer.asUint8List());
-      return s.length > 300000 ? '' : 'data:image/png;base64,$s';
-    } catch (_) {
-      return '';
-    }
-  }
-
-  /// REQ-GYM-025：画面ID・端末・日時を自動で付けて記録
-  Future<void> _feedback(BuildContext context) async {
-    final sid = _screenId();
-    final shot = await _shot();
-    if (!context.mounted) return;
-    final text = TextEditingController();
-    var cat = '不具合';
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, set) => AlertDialog(
-          title: const Text('指摘・要望を送る'),
-          content: SingleChildScrollView(
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('画面ID・端末・日時・スクリーンショットは自動で付きます。', style: TextStyle(fontSize: 13)),
-              const SizedBox(height: 10),
-              DropdownButtonFormField<String>(
-                initialValue: cat,
-                decoration: const InputDecoration(labelText: '種類'),
-                items: const ['不具合', '要望', '質問', '文言'].map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
-                onChanged: (v) => set(() => cat = v ?? cat),
-              ),
-              const SizedBox(height: 10),
-              TextField(controller: text, maxLines: 4, decoration: const InputDecoration(labelText: '内容')),
-              const SizedBox(height: 8),
-              Text('画面ID：$sid${shot.isNotEmpty ? '・画像あり' : ''}', style: const TextStyle(fontSize: 12)),
-            ]),
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('キャンセル')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('送信')),
-          ],
+      body: Stack(children: [
+        SafeArea(
+          child: Column(children: [
+            if (Env.isMock) _MockBar(c: c),
+            if (Env.isMock) _ModeTabs(index: view, onChanged: (i) => setState(() => view = i)),
+            Expanded(child: body),
+          ]),
         ),
-      ),
+        AnimatedPositioned(
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOutCubic,
+          left: 10,
+          right: 10,
+          top: sms == null ? -180 : MediaQuery.of(context).padding.top + 8,
+          child: sms == null
+              ? const SizedBox.shrink()
+              : _SmsCard(
+                  code: sms!,
+                  onTap: () {
+                    c.codeFill.value = sms;
+                    setState(() => sms = null);
+                  },
+                ),
+        ),
+      ]),
     );
-    if (ok != true || text.text.trim().isEmpty) return;
-    if (!context.mounted) return;
-    final size = MediaQuery.of(context).size;
-    final item = <String, dynamic>{
-      'cat': cat,
-      'text': text.text.trim(),
-      'screen': sid,
-      'device': '${kIsWeb ? 'Web' : defaultTargetPlatform.name}・${size.width.round()}×${size.height.round()}',
-      'at': nowStamp(),
-      'simDay': fmtDay(widget.c.s.today),
-      'ts': DateTime.now().millisecondsSinceEpoch,
-      'shot': shot,
-    };
-    try {
-      await widget.c.repo.addFeedback(item);
-      widget.c.say('送信しました。ありがとうございます');
-    } catch (e) {
-      widget.c.say('送信に失敗しました：$e');
-    }
   }
 }
 
@@ -178,21 +115,107 @@ class _MockBar extends StatelessWidget {
       listenable: c,
       builder: (context, _) => Container(
         width: double.infinity,
-        color: const Color(0xFF13171C),
+        color: _ink,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         child: Row(children: [
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-            decoration: BoxDecoration(color: const Color(0xFFFF5A1F), borderRadius: BorderRadius.circular(6)),
-            child: const Text('モック版', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12)),
+            decoration: BoxDecoration(color: _accent, borderRadius: BorderRadius.circular(6)),
+            child: const Text('モック版', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 11)),
           ),
           const SizedBox(width: 8),
           const Expanded(
-            child: Text('架空データのみ・実在の個人情報は入力禁止',
-                style: TextStyle(color: Colors.white, fontSize: 12), overflow: TextOverflow.ellipsis),
+            child: Text('架空データのみ・実在の個人情報は入力禁止', style: TextStyle(color: Colors.white70, fontSize: 11), overflow: TextOverflow.ellipsis),
           ),
-          Text(fmtDay(c.s.today), style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
+          Text('業務日 ${fmtDay(c.s.today)}', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700)),
         ]),
+      ),
+    );
+  }
+}
+
+/// 会員アプリ／管理Web／操作パネルの切替（文字が折り返さない、アイコン付きのタブ）
+class _ModeTabs extends StatelessWidget {
+  const _ModeTabs({required this.index, required this.onChanged});
+  final int index;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    const items = [(Icons.phone_iphone, '会員アプリ'), (Icons.space_dashboard_outlined, '管理Web'), (Icons.tune, '操作パネル')];
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      margin: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(color: dark ? const Color(0xFF1D2229) : const Color(0xFFE6E8EC), borderRadius: BorderRadius.circular(14)),
+      child: Row(children: [
+        for (var i = 0; i < items.length; i++)
+          Expanded(
+            child: GestureDetector(
+              onTap: () => onChanged(i),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                height: 38,
+                decoration: BoxDecoration(
+                  color: index == i ? (dark ? const Color(0xFF2F3540) : Colors.white) : Colors.transparent,
+                  borderRadius: BorderRadius.circular(10),
+                  boxShadow: index == i ? [const BoxShadow(color: Color(0x14000000), blurRadius: 6, offset: Offset(0, 2))] : null,
+                ),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(items[i].$1, size: 16, color: index == i ? _accent : Colors.grey),
+                    const SizedBox(width: 6),
+                    Text(items[i].$2,
+                        style: TextStyle(fontSize: 13, fontWeight: index == i ? FontWeight.w700 : FontWeight.w500, color: index == i ? null : Colors.grey)),
+                  ]),
+                ),
+              ),
+            ),
+          ),
+      ]),
+    );
+  }
+}
+
+class _SmsCard extends StatelessWidget {
+  const _SmsCard({required this.code, required this.onTap});
+  final String code;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      elevation: 10,
+      shadowColor: Colors.black38,
+      borderRadius: BorderRadius.circular(18),
+      color: Theme.of(context).colorScheme.surface,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(color: const Color(0xFF34C759), borderRadius: BorderRadius.circular(9)),
+              child: const Icon(Icons.chat_bubble, color: Colors.white, size: 20),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Row(children: [
+                  Text('メッセージ', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                  Spacer(),
+                  Text('今', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                ]),
+                Text('【KEEP90】確認コードは $code です。10分間有効です。', style: const TextStyle(fontSize: 14)),
+                const Text('タップしてコードを入力', style: TextStyle(fontSize: 12, color: _accent, fontWeight: FontWeight.w700)),
+              ]),
+            ),
+          ]),
+        ),
       ),
     );
   }

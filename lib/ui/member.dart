@@ -118,6 +118,7 @@ class _MemberAppState extends State<MemberApp> {
     c.memberScreenId = ['SCR-M04', 'SCR-M05', 'SCR-M10', 'SCR-M06', 'SCR-M07'][tab];
     if (tab == 0 && m.status == '休会') c.memberScreenId = 'SCR-M08';
     return Column(children: [
+      _AppHeader(storeName: storeById(c.s, m.store).name, unread: unread, onBell: () => setState(() => tab = 3)),
       Expanded(child: pages[tab]()),
       NavigationBar(
         selectedIndex: tab,
@@ -238,8 +239,8 @@ class _Login extends StatefulWidget {
 }
 
 class _LoginState extends State<_Login> {
-  final id = TextEditingController();
-  final pw = TextEditingController();
+  final id = TextEditingController(text: 'M001');
+  final pw = TextEditingController(text: '0000');
   @override
   Widget build(BuildContext context) {
     return _page([
@@ -305,30 +306,48 @@ class _Home extends StatelessWidget {
           Text('復帰のお申し込みを受け付けました', style: TextStyle(fontWeight: FontWeight.w700)),
           Text('店舗で手続きが完了するとプログラムを再開します。', style: _mut),
         ])),
-      Text('${m.name} さん・${storeById(s, m.store).name}', style: _mut),
-      const SizedBox(height: 6),
-      _card(Row(children: [
-        SizedBox(
-          width: 76,
-          height: 76,
-          child: Stack(alignment: Alignment.center, children: [
-            SizedBox(
-                width: 76,
-                height: 76,
-                child: CircularProgressIndicator(
-                    value: (ps.since / 90).clamp(0.0, 1.0).toDouble(), strokeWidth: 9, color: _accent, backgroundColor: Colors.black12)),
-            Text('${ps.since > 90 ? 90 : ps.since}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
-          ]),
+      Text('こんにちは、${m.givenName}さん', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
+      const SizedBox(height: 10),
+      Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(22),
+          gradient: const LinearGradient(colors: [Color(0xFF13171C), Color(0xFF2B313B)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+          boxShadow: const [BoxShadow(color: Color(0x22000000), blurRadius: 18, offset: Offset(0, 8))],
         ),
-        const SizedBox(width: 14),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('90日プログラム', style: _mut),
-            Text(ps.inProgram ? 'DAY ${ps.since} / 90' : 'プログラム完了', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
-            Text('達成 ${ps.okCount} 週 ／ 目標 ${ps.p.need} 週', style: _mut),
-          ]),
-        ),
-      ])),
+        child: Row(children: [
+          SizedBox(
+            width: 84,
+            height: 84,
+            child: Stack(alignment: Alignment.center, children: [
+              SizedBox(
+                  width: 84,
+                  height: 84,
+                  child: CircularProgressIndicator(
+                      value: (ps.since / 90).clamp(0.0, 1.0).toDouble(), strokeWidth: 9, strokeCap: StrokeCap.round, color: _accent, backgroundColor: Colors.white12)),
+              Column(mainAxisSize: MainAxisSize.min, children: [
+                Text('${ps.since > 90 ? 90 : ps.since}', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: Colors.white, height: 1)),
+                const Text('日目', style: TextStyle(fontSize: 10, color: Colors.white60)),
+              ]),
+            ]),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('90日プログラム', style: TextStyle(fontSize: 12, color: Colors.white60)),
+              Text(ps.inProgram ? 'あと${90 - ps.since}日' : 'プログラム完了', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Colors.white)),
+              const SizedBox(height: 6),
+              Text('週の目標を ${ps.okCount}/${ps.p.need} 週 達成', style: const TextStyle(fontSize: 13, color: Colors.white70)),
+              const SizedBox(height: 6),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: LinearProgressIndicator(value: (ps.okCount / ps.p.need).clamp(0.0, 1.0).toDouble(), minHeight: 6, color: _accent, backgroundColor: Colors.white12),
+              ),
+            ]),
+          ),
+        ]),
+      ),
       QuickMenu(c: c, m: m),
       if (ps.done)
         _card(
@@ -795,5 +814,41 @@ class _CoachState extends State<_Coach> {
         ]),
       ),
     ]);
+  }
+}
+
+/// 会員アプリの上部（ロゴ・店舗・お知らせ）
+class _AppHeader extends StatelessWidget {
+  const _AppHeader({required this.storeName, required this.unread, required this.onBell});
+  final String storeName;
+  final int unread;
+  final VoidCallback onBell;
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 8, 6, 8),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        border: Border(bottom: BorderSide(color: Theme.of(context).dividerColor)),
+      ),
+      child: Row(children: [
+        Text.rich(TextSpan(children: [
+          TextSpan(text: 'KEEP', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 20, letterSpacing: .5, color: dark ? Colors.white : _ink)),
+          const TextSpan(text: '90', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 20, color: _accent)),
+        ])),
+        const SizedBox(width: 10),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+          decoration: BoxDecoration(color: Theme.of(context).colorScheme.surfaceContainerHighest, borderRadius: BorderRadius.circular(999)),
+          child: Text(storeName, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+        ),
+        const Spacer(),
+        IconButton(
+          onPressed: onBell,
+          icon: Badge(isLabelVisible: unread > 0, label: Text('$unread'), child: const Icon(Icons.notifications_none)),
+        ),
+      ]),
+    );
   }
 }
