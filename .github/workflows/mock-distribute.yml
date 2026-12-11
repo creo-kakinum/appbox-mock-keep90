@@ -67,7 +67,12 @@ jobs:
 
       - name: Android APK をビルド
         run: |
-          flutter build apk --release ${{ steps.defs.outputs.defines }}
+          # ライブラリ配布サーバーの一時的な混雑（HTTP 429）に備えて、最大3回まで試す
+          for i in 1 2 3; do
+            flutter build apk --release ${{ steps.defs.outputs.defines }} && break
+            [ "$i" = 3 ] && exit 1
+            echo "再試行します（$i）"; sleep 60
+          done
           cp build/app/outputs/flutter-apk/app-release.apk keep90-mock.apk
 
       - uses: actions/upload-artifact@v4
