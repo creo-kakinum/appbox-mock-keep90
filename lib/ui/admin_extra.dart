@@ -24,7 +24,8 @@ Widget riskChip(AppController c, Member m) {
   return Chip(
     visualDensity: VisualDensity.compact,
     backgroundColor: r >= 60 ? _accent.withValues(alpha: .12) : null,
-    label: Text('✦ 離脱リスク $r（${riskLabel(r)}）', style: TextStyle(fontSize: 12, color: r >= 60 ? _accent : null)),
+    avatar: Icon(Icons.auto_awesome, size: 14, color: r >= 60 ? _accent : Colors.grey),
+    label: Text('離脱リスク $r（${riskLabel(r)}）', style: TextStyle(fontSize: 12, color: r >= 60 ? _accent : null)),
   );
 }
 
@@ -122,7 +123,7 @@ class DashPage extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Row(children: [
               Expanded(child: Text('離脱リスクが高い会員', style: TextStyle(fontWeight: FontWeight.w700))),
-              Text('✦ AI予測', style: TextStyle(fontSize: 11, color: Colors.grey)),
+Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.auto_awesome, size: 12, color: Colors.grey), SizedBox(width: 3), Text('AI予測', style: TextStyle(fontSize: 11, color: Colors.grey))]),
             ]),
             for (final x in hi.take(5))
               ListTile(

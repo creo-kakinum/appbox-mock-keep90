@@ -56,7 +56,11 @@ class _ShellState extends State<Shell> {
   /// SMSの確認コード（モック）：端末の通知のように画面上部に表示する。タップでコードを入力
   void _onSms() {
     final v = widget.c.sms.value;
-    if (v == null || !mounted) return;
+    if (!mounted) return;
+    if (v == null) {
+      if (sms != null) setState(() => sms = null);
+      return;
+    }
     setState(() => sms = v);
     // スマホの「メッセージから自動入力」と同じように、届いたコードを確認コード欄に入れる
     widget.c.codeFill.value = v;

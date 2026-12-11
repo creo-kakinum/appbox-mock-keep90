@@ -390,7 +390,11 @@ class _Home extends StatelessWidget {
             }),
           ),
           const SizedBox(height: 8),
-          Text('💡 ${tips[wk]}', style: _mut),
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Icon(Icons.lightbulb_outline, size: 16, color: Color(0xFFD97706)),
+            const SizedBox(width: 4),
+            Expanded(child: Text(tips[wk], style: _mut)),
+          ]),
         ])),
       _card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Text('13週の歩み', style: TextStyle(fontWeight: FontWeight.w700)),
@@ -771,7 +775,7 @@ class _CoachState extends State<_Coach> {
         child: ListView(controller: scroll, padding: const EdgeInsets.fromLTRB(16, 14, 16, 16), children: [
           Row(children: [
             Expanded(child: _h1('AIコーチ')),
-            const Text('✦ AIが回答します', style: TextStyle(fontSize: 11, color: Colors.grey)),
+            const Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.auto_awesome, size: 12, color: Colors.grey), SizedBox(width: 3), Text('AIが回答します', style: TextStyle(fontSize: 11, color: Colors.grey))]),
           ]),
           const Text('来店状況をふまえてアドバイスします。お名前などの個人情報はAIに送りません。', style: _mut),
           const SizedBox(height: 8),

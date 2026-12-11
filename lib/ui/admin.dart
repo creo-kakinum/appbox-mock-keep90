@@ -165,7 +165,7 @@ Future<void> showCsv(BuildContext context, AppController c, String label, String
   );
 }
 
-Widget _aiLabel() => const Text('✦ AIが作成', style: TextStyle(fontSize: 11, color: Colors.grey));
+Widget _aiLabel() => const Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.auto_awesome, size: 12, color: Colors.grey), SizedBox(width: 3), Text('AIが作成', style: TextStyle(fontSize: 11, color: Colors.grey))]);
 
 // ---------- REQ-GYM-011 ログイン ----------
 class _AdminLogin extends StatefulWidget {
@@ -460,7 +460,12 @@ class _FollowState extends State<_Follow> {
                         style: _mut),
                     const SizedBox(height: 6),
                     Wrap(spacing: 6, runSpacing: 6, children: [
-                      for (final r in followResults) OutlinedButton(onPressed: () => c.recordFollow(list[i].m.id, r), child: Text(r)),
+                      for (final r in followResults)
+                        OutlinedButton(
+                          style: OutlinedButton.styleFrom(minimumSize: const Size(0, 38), padding: const EdgeInsets.symmetric(horizontal: 12), textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                          onPressed: () => c.recordFollow(list[i].m.id, r),
+                          child: Text(r),
+                        ),
                       FilledButton.tonal(onPressed: () => _message(context, list[i].m), child: const Text('メッセージ')),
                     ]),
                   ]),

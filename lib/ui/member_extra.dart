@@ -8,6 +8,17 @@ import '../models.dart';
 
 const _accent = Color(0xFFFF5A1F);
 const _mut = TextStyle(fontSize: 13, color: Colors.grey);
+const _badgeIcons = {
+  '初来店': Icons.directions_walk,
+  '3回来店': Icons.local_fire_department,
+  '10回来店': Icons.fitness_center,
+  '20回来店': Icons.military_tech,
+  '2週連続': Icons.event_repeat,
+  '4週連続': Icons.calendar_month,
+  'クラスデビュー': Icons.self_improvement,
+  'クーポン活用': Icons.confirmation_number,
+  '90日達成': Icons.emoji_events,
+};
 
 String _hhmm() {
   final n = DateTime.now();
@@ -299,7 +310,7 @@ class BadgePage extends StatelessWidget {
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(border: Border.all(color: x.$4 ? _accent : Colors.black12), borderRadius: BorderRadius.circular(14)),
                   child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    Text(x.$4 ? x.$1 : '🔒', style: const TextStyle(fontSize: 28)),
+                    Icon(x.$4 ? (_badgeIcons[x.$2] ?? Icons.emoji_events) : Icons.lock_outline, size: 30, color: x.$4 ? _accent : Colors.grey),
                     Text(x.$2, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13), textAlign: TextAlign.center),
                     Text(x.$3, style: const TextStyle(fontSize: 10, color: Colors.grey), textAlign: TextAlign.center),
                   ]),
