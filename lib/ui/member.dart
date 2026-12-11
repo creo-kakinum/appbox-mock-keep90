@@ -7,6 +7,7 @@ import '../ai.dart';
 import '../controller.dart';
 import '../engine.dart';
 import '../models.dart';
+import 'member_extra.dart';
 
 const _accent = Color(0xFFFF5A1F);
 const _ink = Color(0xFF13171C);
@@ -328,6 +329,7 @@ class _Home extends StatelessWidget {
           ]),
         ),
       ])),
+      QuickMenu(c: c, m: m),
       if (ps.done)
         _card(
           color: _accent,

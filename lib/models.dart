@@ -76,7 +76,7 @@ class Member {
     this.pw,
     this.comebackReq,
   })  : visits = visits ?? <int>[],
-        notif = notif ?? {'lapse': true, 'program': true, 'msg': true, 'comeback': true};
+        notif = notif ?? {'lapse': true, 'program': true, 'msg': true, 'comeback': true, 'class': true, 'info': true};
   String id;
   String name;
   String store;
@@ -144,6 +144,7 @@ class Notice {
     this.push = true,
     this.note = '',
     this.read = false,
+    this.camp,
   });
   int id;
   String mid;
@@ -154,8 +155,10 @@ class Notice {
   bool push;
   String note;
   bool read;
+  int? camp; // 配信（キャンペーン）から送ったときの配信ID
 
   Map<String, dynamic> toJson() => {
+        'camp': camp,
         'id': id,
         'mid': mid,
         'day': day,
@@ -176,6 +179,7 @@ class Notice {
         push: _b(j['push'], true),
         note: _s(j['note']),
         read: _b(j['read']),
+        camp: j['camp'] == null ? null : _i(j['camp']),
       );
 }
 
@@ -268,7 +272,20 @@ class AppState {
     this.ifLast = '',
     this.nid = 1,
     this.qrKey = 'K90',
-  })  : termsLog = termsLog ?? {'1': '初版'},
+    List<Coupon>? coupons,
+    List<Issued>? issued,
+    List<ClassSlot>? classes,
+    List<Resv>? resv,
+    List<Campaign>? campaigns,
+    this.ciid = 1,
+    this.rvid = 1,
+    this.cpid = 1,
+  })  : coupons = coupons ?? <Coupon>[],
+        issued = issued ?? <Issued>[],
+        classes = classes ?? <ClassSlot>[],
+        resv = resv ?? <Resv>[],
+        campaigns = campaigns ?? <Campaign>[],
+        termsLog = termsLog ?? {'1': '初版'},
         follow = follow ?? <FollowRec>[],
         notices = notices ?? <Notice>[],
         logs = logs ?? <LogEntry>[],
@@ -295,10 +312,26 @@ class AppState {
   String ifLast;
   int nid;
   String qrKey;
+  List<Coupon> coupons;
+  List<Issued> issued;
+  List<ClassSlot> classes;
+  List<Resv> resv;
+  List<Campaign> campaigns;
+  int ciid;
+  int rvid;
+  int cpid;
 
   Map<String, dynamic> toJson() => {
-        'v': 3,
+        'v': 4,
         'qrKey': qrKey,
+        'coupons': coupons.map((e) => e.toJson()).toList(),
+        'issued': issued.map((e) => e.toJson()).toList(),
+        'classes': classes.map((e) => e.toJson()).toList(),
+        'resv': resv.map((e) => e.toJson()).toList(),
+        'campaigns': campaigns.map((e) => e.toJson()).toList(),
+        'ciid': ciid,
+        'rvid': rvid,
+        'cpid': cpid,
         'rev': rev,
         'by': by,
         'scenario': scenario,
@@ -344,6 +377,105 @@ class AppState {
       ifLast: _s(ifc['last']),
       nid: _i(j['nid'], 1),
       qrKey: _s(j['qrKey'], 'K90'),
+      coupons: _l(j['coupons']).map((e) => Coupon.fromJson(m(e))).toList(),
+      issued: _l(j['issued']).map((e) => Issued.fromJson(m(e))).toList(),
+      classes: _l(j['classes']).map((e) => ClassSlot.fromJson(m(e))).toList(),
+      resv: _l(j['resv']).map((e) => Resv.fromJson(m(e))).toList(),
+      campaigns: _l(j['campaigns']).map((e) => Campaign.fromJson(m(e))).toList(),
+      ciid: _i(j['ciid'], 1),
+      rvid: _i(j['rvid'], 1),
+      cpid: _i(j['cpid'], 1),
     );
   }
+}
+
+/// クーポンの種類（auto：自動発行のきっかけ join / week / goal / comeback。空は配信で付与）
+class Coupon {
+  Coupon({required this.id, required this.title, required this.desc, this.days = 14, this.auto = ''});
+  String id;
+  String title;
+  String desc;
+  int days;
+  String auto;
+  Map<String, dynamic> toJson() => {'id': id, 'title': title, 'desc': desc, 'days': days, 'auto': auto};
+  factory Coupon.fromJson(Map<String, dynamic> j) =>
+      Coupon(id: _s(j['id']), title: _s(j['title']), desc: _s(j['desc']), days: _i(j['days'], 14), auto: _s(j['auto']));
+}
+
+/// 会員に発行したクーポン
+class Issued {
+  Issued({required this.id, required this.cid, required this.mid, required this.day, required this.exp, this.used});
+  int id;
+  String cid;
+  String mid;
+  int day;
+  int exp;
+  int? used;
+  Map<String, dynamic> toJson() => {'id': id, 'cid': cid, 'mid': mid, 'day': day, 'exp': exp, 'used': used};
+  factory Issued.fromJson(Map<String, dynamic> j) => Issued(
+      id: _i(j['id']), cid: _s(j['cid']), mid: _s(j['mid']), day: _i(j['day']), exp: _i(j['exp']), used: j['used'] == null ? null : _i(j['used']));
+}
+
+/// 毎週のクラス（dow：0=日曜〜6=土曜）
+class ClassSlot {
+  ClassSlot({required this.id, required this.store, required this.dow, required this.time, required this.name, required this.coach, required this.cap});
+  String id;
+  String store;
+  int dow;
+  String time;
+  String name;
+  String coach;
+  int cap;
+  Map<String, dynamic> toJson() => {'id': id, 'store': store, 'dow': dow, 'time': time, 'name': name, 'coach': coach, 'cap': cap};
+  factory ClassSlot.fromJson(Map<String, dynamic> j) => ClassSlot(
+      id: _s(j['id']), store: _s(j['store']), dow: _i(j['dow']), time: _s(j['time']), name: _s(j['name']), coach: _s(j['coach']), cap: _i(j['cap'], 12));
+}
+
+/// クラスの予約（status：予約 / キャンセル / 出席 / 欠席）
+class Resv {
+  Resv({required this.id, required this.cls, required this.mid, required this.day, this.status = '予約'});
+  int id;
+  String cls;
+  String mid;
+  int day;
+  String status;
+  Map<String, dynamic> toJson() => {'id': id, 'cls': cls, 'mid': mid, 'day': day, 'status': status};
+  factory Resv.fromJson(Map<String, dynamic> j) =>
+      Resv(id: _i(j['id']), cls: _s(j['cls']), mid: _s(j['mid']), day: _i(j['day']), status: _s(j['status'], '予約'));
+}
+
+/// 配信（対象を絞ったお知らせ。クーポンを付けられる）
+class Campaign {
+  Campaign({
+    required this.id,
+    required this.title,
+    required this.body,
+    required this.seg,
+    this.store = '',
+    this.coupon = '',
+    required this.day,
+    this.n = 0,
+    this.pushed = 0,
+    this.opened = 0,
+    this.by = '',
+  });
+  int id;
+  String title;
+  String body;
+  String seg;
+  String store;
+  String coupon;
+  int day;
+  int n;
+  int pushed;
+  int opened;
+  String by;
+  Map<String, dynamic> toJson() => {
+        'id': id, 'title': title, 'body': body, 'seg': seg, 'store': store, 'coupon': coupon,
+        'day': day, 'n': n, 'pushed': pushed, 'opened': opened, 'by': by,
+      };
+  factory Campaign.fromJson(Map<String, dynamic> j) => Campaign(
+        id: _i(j['id']), title: _s(j['title']), body: _s(j['body']), seg: _s(j['seg']), store: _s(j['store']), coupon: _s(j['coupon']),
+        day: _i(j['day']), n: _i(j['n']), pushed: _i(j['pushed']), opened: _i(j['opened']), by: _s(j['by']),
+      );
 }

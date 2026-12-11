@@ -19,8 +19,11 @@ String ymd(int d) {
 
 const roleNames = {'trainer': 'トレーナー', 'manager': '店長', 'hq': '本部担当', 'admin': 'システム管理者'};
 const pagePerm = {
+  'dash': ['manager', 'hq'],
   'follow': ['trainer', 'manager'],
   'checkin': ['trainer', 'manager'],
+  'classes': ['trainer', 'manager'],
+  'campaign': ['hq'],
   'report': ['manager', 'hq'],
   'program': ['hq'],
   'cmp': ['hq'],
@@ -28,8 +31,11 @@ const pagePerm = {
   'users': ['admin'],
 };
 const pageNames = {
+  'dash': 'ダッシュボード',
   'follow': 'フォロー対象一覧',
   'checkin': '入館受付',
+  'classes': 'クラス・予約',
+  'campaign': '配信・クーポン',
   'report': '継続率レポート',
   'program': 'プログラム設定',
   'cmp': '比較対象の設定',
@@ -37,8 +43,11 @@ const pageNames = {
   'users': '利用者・権限・連携',
 };
 const pageIds = {
+  'dash': 'SCR-A11',
   'follow': 'SCR-A03',
   'checkin': 'SCR-A10',
+  'classes': 'SCR-A12',
+  'campaign': 'SCR-A13',
   'report': 'SCR-A06',
   'program': 'SCR-A05',
   'cmp': 'SCR-A07',
@@ -50,6 +59,8 @@ const noticeTypes = {
   'program': 'プログラムのお知らせ',
   'msg': 'トレーナーからのメッセージ',
   'comeback': '休会明けのご案内',
+  'class': 'クラスのリマインド',
+  'info': 'お店からのお知らせ・クーポン',
 };
 const followResults = ['話せた・来店予定', '話せた・様子見', '不在・会えず', '退会の意向あり'];
 const scenarios = {
@@ -77,6 +88,11 @@ const checklist = [
   ['規約改訂で再同意を求められる', 'REQ-001'],
   ['指摘を送る（画面ID・端末・日時が付く）', 'REQ-025'],
   ['シナリオで初期化する', 'REQ-026'],
+  ['クーポンを受け取り、使う', '追加機能'],
+  ['クラスを予約し、前日にリマインドが届く', '追加機能'],
+  ['混雑状況とバッジを見る', '追加機能'],
+  ['対象を絞ってお知らせとクーポンを配信', '追加機能'],
+  ['ダッシュボードと離脱リスクを確認', '追加機能'],
 ];
 const tips = [
   'まずは週2回、30分でOK。マシンの使い方はスタッフへ',
@@ -262,6 +278,7 @@ AppState seedState(String sc) {
   for (final x in s.members) {
     x.visits.sort();
   }
+  seedExtras(s, r);
   addLog(s, 'システム', '初期化', 'シナリオ「${scenarios[sc]}」', '', '');
   return s;
 }
@@ -345,7 +362,8 @@ Notice? pushNotice(AppState s, Member m, String type, String title, String body)
 }
 
 /// 夜間処理（途切れ判定・休会明け案内・退会停止・削除）
-void nightlyBatch(AppState s) {
+void nightlyBatch(AppState s, {String? viewer}) {
+  batchExtras(s, viewer);
   for (final m in s.members) {
     if (m.deleted) continue;
     if (m.status == '退会' && !m.stopped && s.today >= (m.retire ?? s.today) + 1) {
@@ -465,3 +483,198 @@ double? groupRate(List<Cohort> rows, int d) {
 }
 
 String pct(double? v) => v == null ? '—' : '${(v * 100).toStringAsFixed(1)}%';
+
+// ======================= 追加機能：クーポン・クラス予約・混雑状況・バッジ・配信・離脱リスク =======================
+const classTypes = [
+  ['ヨガ', '森'], ['HIIT', '佐藤'], ['ピラティス', '高橋'], ['ボディパンプ', '田中'],
+  ['ストレッチ', '森'], ['初心者マシン講習', '佐藤'], ['ZUMBA', '小川'], ['体幹トレーニング', '鈴木'],
+];
+const segments = {
+  'all': '全会員（在籍）',
+  'new30': '入会30日以内',
+  'lapse': '来店が途切れている',
+  'weekng': '今週の目標が未達',
+  'pause': '休会中',
+};
+const couponAutoNames = {'join': '入会時に自動', 'week': '週目標達成で自動', 'goal': '90日達成で自動', 'comeback': '復帰時に自動'};
+
+/// DateTime.weekday（月=1〜日=7）を 0=日曜〜6=土曜 に直す
+int dowOf(int d) => dayToDate(d).weekday % 7;
+
+void seedExtras(AppState s, Rng r) {
+  s.coupons = [
+    Coupon(id: 'C1', title: '入会特典：パーソナル体験1回無料', desc: 'トレーナーと30分のパーソナル体験', days: 30, auto: 'join'),
+    Coupon(id: 'C2', title: '週目標達成：ドリンク1杯無料', desc: '受付でお好きなドリンクを1杯どうぞ', days: 14, auto: 'week'),
+    Coupon(id: 'C3', title: '90日達成特典', desc: s.programs.first.reward, days: 30, auto: 'goal'),
+    Coupon(id: 'C4', title: 'おかえりなさい特典：タオル無料', desc: '復帰後の来店でレンタルタオルが無料', days: 30, auto: 'comeback'),
+  ];
+  for (var si = 0; si < s.stores.length; si++) {
+    final st = s.stores[si];
+    for (var dow = 0; dow < 7; dow++) {
+      final times = dow == 0 || dow == 6 ? ['10:00', '14:00'] : ['07:30', '19:30'];
+      for (var i = 0; i < 2; i++) {
+        final c = classTypes[(dow * 2 + i + si * 3) % classTypes.length];
+        s.classes.add(ClassSlot(id: '${st.id}-$dow-$i', store: st.id, dow: dow, time: times[i], name: c[0], coach: c[1], cap: i == 1 ? 20 : 12));
+      }
+    }
+  }
+  for (final c in s.classes) {
+    for (var d = 0; d < 7; d++) {
+      if (dowOf(d) != c.dow) continue;
+      final pool = s.members.where((m) => m.store == c.store && m.status == '在籍' && m.id != 'M001').toList();
+      final k = (r.next() * c.cap * .75).floor();
+      for (var j = 0; j < k && pool.isNotEmpty; j++) {
+        final m = pool.removeAt((r.next() * pool.length).floor());
+        s.resv.add(Resv(id: s.rvid++, cls: c.id, mid: m.id, day: d));
+      }
+    }
+  }
+  for (final m in s.members) {
+    final since = -m.join;
+    if (since <= 30 && m.status == '在籍') {
+      final used = r.next() < .45 && m.id != 'M001' ? m.join + 1 + (r.next() * math.max(1, since - 1)).floor() : null;
+      s.issued.add(Issued(id: s.ciid++, cid: 'C1', mid: m.id, day: m.join, exp: m.join + 30, used: used));
+    }
+    if (m.status == '在籍' && since > 14 && r.next() < .35) {
+      final d = -(1 + (r.next() * 12).floor());
+      s.issued.add(Issued(id: s.ciid++, cid: 'C2', mid: m.id, day: d, exp: d + 14, used: r.next() < .55 ? d + 1 + (r.next() * 5).floor() : null));
+    }
+  }
+  s.campaigns.add(Campaign(
+      id: s.cpid++, title: '年末年始の営業時間のお知らせ', body: '12/31〜1/3は10:00〜18:00の短縮営業です。', seg: 'all', day: -6, n: 212, pushed: 198, opened: 131, by: '田中 律子'));
+}
+
+/// 夜間処理の追加分：欠席の確定、前日のクラスのリマインド、配信の開封（他の会員の開封を再現）
+void batchExtras(AppState s, String? viewer) {
+  for (final r in s.resv) {
+    if (r.day == s.today - 1 && r.status == '予約') r.status = '欠席';
+  }
+  for (final r in s.resv) {
+    if (r.day == s.today + 1 && r.status == '予約') {
+      final m = memberById(s, r.mid);
+      final c = classById(s, r.cls);
+      if (m != null && c != null && m.status == '在籍') {
+        pushNotice(s, m, 'class', '明日のクラスのご予約', '${fmtDay(r.day)} ${c.time}〜 ${c.name}（${c.coach}）。お待ちしています！');
+      }
+    }
+  }
+  final rnd = math.Random();
+  for (final c in s.campaigns) {
+    for (final n in s.notices) {
+      if (n.camp == c.id && !n.read && n.mid != viewer && rnd.nextDouble() < .35) {
+        n.read = true;
+        c.opened++;
+      }
+    }
+  }
+}
+
+Coupon? couponById(AppState s, String id) {
+  for (final c in s.coupons) {
+    if (c.id == id) return c;
+  }
+  return null;
+}
+
+ClassSlot? classById(AppState s, String id) {
+  for (final c in s.classes) {
+    if (c.id == id) return c;
+  }
+  return null;
+}
+
+/// クーポンを発行する（同じクーポンが未使用で残っている、または入会・90日特典を受け取り済みなら発行しない）
+Issued? issueCoupon(AppState s, Member m, String cid, [String note = '']) {
+  final c = couponById(s, cid);
+  if (c == null) return null;
+  final dup = s.issued.any((x) => x.mid == m.id && x.cid == cid && ((x.used == null && x.exp >= s.today) || cid == 'C1' || cid == 'C3'));
+  if (dup) return null;
+  final it = Issued(id: s.ciid++, cid: cid, mid: m.id, day: s.today, exp: s.today + c.days);
+  s.issued.add(it);
+  addEvent(s, '${m.name}へクーポン「${c.title}」を発行${note.isNotEmpty ? '（$note）' : ''}');
+  return it;
+}
+
+List<Issued> myCoupons(AppState s, Member m) => s.issued.where((x) => x.mid == m.id && x.used == null && x.exp >= s.today).toList();
+
+List<ClassSlot> classesOn(AppState s, String store, int d) =>
+    s.classes.where((c) => c.store == store && c.dow == dowOf(d)).toList()..sort((a, b) => a.time.compareTo(b.time));
+
+List<Resv> resvOf(AppState s, String cls, int d) => s.resv.where((r) => r.cls == cls && r.day == d && r.status != 'キャンセル').toList();
+
+const _crowdBase = [0, 0, 0, 0, 0, 0, 4, 14, 12, 8, 7, 9, 13, 10, 8, 7, 9, 13, 22, 30, 26, 18, 9, 4];
+
+/// 混雑の推定人数（時間帯の傾向と本日の入館数から推定）
+int crowd(AppState s, String store, int h) {
+  final k = {'S1': 1.2, 'S2': 1.0, 'S3': .85}[store] ?? 1.0;
+  final wk = dowOf(s.today);
+  final w = (wk == 0 || wk == 6) ? (h >= 10 && h <= 17 ? 1.7 : .5) : 1.0;
+  final now = h == DateTime.now().hour ? s.members.where((m) => m.store == store && m.visits.contains(s.today)).length * .6 : 0;
+  return (_crowdBase[h] * k * w + now).round();
+}
+
+String crowdLabel(int n) => n < 10 ? '空いています' : (n < 22 ? 'やや混雑' : '混雑');
+
+/// 離脱リスク（AI予測の表示用スコア。来店の途切れ・週目標の達成状況・入会からの日数・声かけ結果から算出）
+int risk(AppState s, Member m) {
+  final ps = progState(s, m);
+  final gap = s.today - m.lastVisit;
+  FollowRec? f;
+  for (final x in s.follow) {
+    if (x.mid == m.id) f = x;
+  }
+  final done = ps.week > 0 ? ps.ok.take(ps.week).where((e) => e).length / ps.week : .5;
+  final r = math.min(45.0, gap / ps.p.gap * 22) +
+      (1 - done) * 25 +
+      (ps.since <= 30 ? 12 : (ps.since <= 60 ? 6 : 0)) +
+      (f?.result == '退会の意向あり' ? 20 : 0) +
+      (f?.result == '話せた・来店予定' ? -8 : 0);
+  return r.round().clamp(3, 97).toInt();
+}
+
+String riskLabel(int r) => r >= 60 ? '高' : (r >= 35 ? '中' : '低');
+
+/// バッジ（絵文字・名前・説明・獲得済みか）
+List<(String, String, String, bool)> badges(AppState s, Member m) {
+  final ps = progState(s, m);
+  final v = m.visits.toSet().length;
+  var st = 0;
+  var best = 0;
+  for (var i = 0; i <= math.min(12, ps.week); i++) {
+    if (ps.ok[i]) {
+      st++;
+      best = math.max(best, st);
+    } else if (i < ps.week) {
+      st = 0;
+    }
+  }
+  return [
+    ('👟', '初来店', 'はじめて来店した', v >= 1),
+    ('🔥', '3回来店', '3回来店した', v >= 3),
+    ('💪', '10回来店', '10回来店した', v >= 10),
+    ('🏅', '20回来店', '20回来店した', v >= 20),
+    ('📅', '2週連続', '週の目標を2週続けて達成', best >= 2),
+    ('🗓', '4週連続', '週の目標を4週続けて達成', best >= 4),
+    ('🧘', 'クラスデビュー', 'クラスに出席した', s.resv.any((r) => r.mid == m.id && r.status == '出席')),
+    ('🎟', 'クーポン活用', 'クーポンを使った', s.issued.any((x) => x.mid == m.id && x.used != null)),
+    ('🏆', '90日達成', '90日目標を達成した', ps.done),
+  ];
+}
+
+/// 配信の対象会員（比較対象は除く）
+List<Member> segmentMembers(AppState s, String seg, String store) => s.members.where((m) {
+      if (m.deleted || isComparison(s, m) || (store.isNotEmpty && m.store != store)) return false;
+      if (seg == 'pause') return m.status == '休会';
+      if (m.status != '在籍') return false;
+      switch (seg) {
+        case 'new30':
+          return s.today - m.join <= 30;
+        case 'lapse':
+          return s.today - m.lastVisit > programFor(s, m).gap;
+        case 'weekng':
+          final ps = progState(s, m);
+          return ps.inProgram && ps.thisWeek < ps.thisGoal;
+        default:
+          return true;
+      }
+    }).toList();

@@ -7,6 +7,7 @@ import '../ai.dart';
 import '../controller.dart';
 import '../engine.dart';
 import '../models.dart';
+import 'admin_extra.dart';
 
 const _accent = Color(0xFFFF5A1F);
 const _ok = Color(0xFF0F7A4D);
@@ -35,7 +36,7 @@ class AdminApp extends StatelessWidget {
         final allowed = pagePerm[pg]!.contains(a.role);
         c.adminScreenId = allowed ? pageIds[pg]! : 'SCR-A99';
         final wide = MediaQuery.of(context).size.width >= 900;
-        final body = allowed ? _pageBody(pg, a) : _Denied(role: a.role);
+        final body = allowed ? _pageBody(context, pg, a) : _Denied(role: a.role);
         final nav = [for (final k in pageNames.keys) (k, pageNames[k]!, pagePerm[k]!.contains(a.role))];
         final who = '${a.name}・${roleNames[a.role]}${a.store.isNotEmpty ? '・${storeById(c.s, a.store).name}' : ''}';
         if (wide) {
@@ -95,8 +96,14 @@ class AdminApp extends StatelessWidget {
     );
   }
 
-  Widget _pageBody(String pg, Account a) {
+  Widget _pageBody(BuildContext context, String pg, Account a) {
     switch (pg) {
+      case 'dash':
+        return DashPage(c: c, a: a, openMember: (m) => showMemberDetail(context, c, m));
+      case 'classes':
+        return ClassesPage(c: c, a: a);
+      case 'campaign':
+        return CampaignPage(c: c);
       case 'follow':
         return _Follow(c: c, a: a);
       case 'checkin':
@@ -337,6 +344,12 @@ Future<void> showMemberDetail(BuildContext context, AppController c, Member m) {
         child: SingleChildScrollView(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
             Text('${storeById(s, m.store).name}・入会 ${fmtDay(m.join)}（${ps.since}日目）・${m.status}${isComparison(s, m) ? '・比較対象' : ''}・プログラム第${ps.p.ver}版', style: _mut),
+            Wrap(spacing: 6, children: [
+              if (m.status == '在籍') riskChip(c, m),
+              Chip(visualDensity: VisualDensity.compact, label: Text('クーポン ${myCoupons(s, m).length}枚')),
+              Chip(visualDensity: VisualDensity.compact, label: Text('クラス予約 ${s.resv.where((r) => r.mid == m.id && r.day >= s.today && r.status == '予約').length}件')),
+              Chip(visualDensity: VisualDensity.compact, label: Text('バッジ ${badges(s, m).where((b) => b.$4).length}')),
+            ]),
             const SizedBox(height: 10),
             const Text('90日間の来店', style: TextStyle(fontWeight: FontWeight.w700)),
             const SizedBox(height: 6),
@@ -383,6 +396,7 @@ class _Follow extends StatefulWidget {
 
 class _FollowState extends State<_Follow> {
   String q = '';
+  bool byRisk = false;
   @override
   Widget build(BuildContext context) {
     final c = widget.c;
@@ -390,6 +404,12 @@ class _FollowState extends State<_Follow> {
     final s = c.s;
     final all = followList(s, a.store);
     final list = all.where((x) => q.isEmpty || x.m.name.contains(q) || x.m.id.contains(q.toUpperCase())).toList();
+    if (byRisk) {
+      list.sort((x, y) {
+        final d = (x.rec == null ? 0 : 1) - (y.rec == null ? 0 : 1);
+        return d != 0 ? d : risk(s, y.m) - risk(s, x.m);
+      });
+    }
     final recent = s.follow.where((f) => a.store.isEmpty || memberById(s, f.mid)?.store == a.store).toList().reversed.take(8).toList();
     return _page([
       _title(
@@ -413,6 +433,12 @@ class _FollowState extends State<_Follow> {
           onSelectionChanged: (v) => c.setMethod(v.first),
         ),
         Chip(label: Text('対象 ${all.where((x) => x.rec == null).length} 名')),
+        SegmentedButton<bool>(
+          showSelectedIcon: false,
+          segments: const [ButtonSegment(value: false, label: Text('優先度順')), ButtonSegment(value: true, label: Text('離脱リスク順'))],
+          selected: {byRisk},
+          onSelectionChanged: (v) => setState(() => byRisk = v.first),
+        ),
         SizedBox(
           width: 240,
           child: TextField(
@@ -445,6 +471,7 @@ class _FollowState extends State<_Follow> {
                         visualDensity: VisualDensity.compact,
                         label: Text(list[i].rec == null ? '優先度 ${list[i].score}' : '記録済：${list[i].rec!.result}'),
                       ),
+                      riskChip(c, list[i].m),
                     ]),
                     Text(
                         '最終来店 ${fmtDay(list[i].m.lastVisit)}・${list[i].gap}日途切れ／入会${list[i].since}日目${list[i].since <= 30 ? '（初月）' : ''}・${storeById(s, list[i].m.store).name}',

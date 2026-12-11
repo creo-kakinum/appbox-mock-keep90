@@ -113,7 +113,7 @@ class AppController extends ChangeNotifier {
   String adminScreenId = '';
   CheckResult? lastCheck;
 
-  static const _localKey = 'keep90-local-v3';
+  static const _localKey = 'keep90-local-v4';
 
   Future<void> init() async {
     final p = await SharedPreferences.getInstance();
@@ -245,7 +245,12 @@ class AppController extends ChangeNotifier {
 
   void markAllRead() {
     for (final n in s.notices) {
-      if (n.mid == local.login) n.read = true;
+      if (n.mid == local.login && !n.read) {
+        n.read = true;
+        for (final c in s.campaigns) {
+          if (c.id == n.camp) c.opened++;
+        }
+      }
     }
     commit();
   }
@@ -307,10 +312,93 @@ class AppController extends ChangeNotifier {
     final ps = progState(s, m);
     addEvent(s, '${m.name} が入館（$how）${dup ? '（本日2回目）' : '→ 来店記録・スタンプ付与'}');
     if (ps.done && !dup) addEvent(s, '${m.name}：90日目標を達成、特典を表示');
+    if (!dup) {
+      if (ps.inProgram && ps.thisWeek == ps.thisGoal) issueCoupon(s, m, 'C2', '週の目標を達成');
+      if (ps.done) issueCoupon(s, m, 'C3', '90日目標を達成');
+      for (final r in s.resv) {
+        if (r.mid == m.id && r.day == s.today && r.status == '予約') {
+          r.status = '出席';
+          final c = classById(s, r.cls);
+          if (c != null) addEvent(s, '${m.name}：${c.time} ${c.name} に出席');
+        }
+      }
+    }
     addLog(s, by ?? (how == '入退館ゲート' ? 'IF-01 入退館システム' : '入館受付'), '来店記録', m.id, '', '${fmtDay(s.today)}（$how）');
     commit();
     final wk = ps.inProgram ? '今週${ps.thisWeek}回目' : '本日の来店を記録しました';
     return CheckResult(true, '${m.name}さん（${m.id}）$wk${ps.done ? '・90日目標達成！特典をお渡しください' : ''}', duplicate: dup);
+  }
+
+  // ---------------- 追加機能（会員アプリ）：クラス予約・クーポン ----------------
+  void reserve(ClassSlot c, int day) {
+    final m = me!;
+    if (resvOf(s, c.id, day).length >= c.cap) return say('満席のため予約できません');
+    if (s.resv.any((r) => r.mid == m.id && r.cls == c.id && r.day == day && r.status != 'キャンセル')) return;
+    s.resv.add(Resv(id: s.rvid++, cls: c.id, mid: m.id, day: day));
+    addLog(s, m.id, 'クラス予約', '${fmtDay(day)} ${c.time} ${c.name}', '', '予約');
+    addEvent(s, '${m.name}：${fmtDay(day)} ${c.time} ${c.name} を予約');
+    say('${fmtDay(day)} ${c.time} ${c.name} を予約しました');
+    commit();
+  }
+
+  void cancelResv(Resv r) {
+    final c = classById(s, r.cls);
+    r.status = 'キャンセル';
+    addLog(s, r.mid, 'クラス予約キャンセル', '${fmtDay(r.day)} ${c?.time ?? ''} ${c?.name ?? ''}', '予約', 'キャンセル');
+    say('予約をキャンセルしました');
+    commit();
+  }
+
+  void useCoupon(Issued x) {
+    final m = me!;
+    final c = couponById(s, x.cid);
+    x.used = s.today;
+    addLog(s, m.id, 'クーポン利用', c?.title ?? x.cid, '未使用', '使用済み');
+    addEvent(s, '${m.name}：クーポン「${c?.title ?? ''}」を使用');
+    commit();
+  }
+
+  // ---------------- 追加機能（管理Web）：出欠・配信・クーポン作成 ----------------
+  void attend(Resv r) {
+    final res = visit(r.mid, 'クラス受付', by: admin?.name);
+    if (!res.ok) return say(res.message);
+    r.status = '出席';
+    say('出席と来店を記録しました');
+    commit();
+  }
+
+  void absent(Resv r) {
+    r.status = '欠席';
+    addLog(s, admin!.name, 'クラス欠席', r.mid, '予約', '欠席');
+    commit();
+  }
+
+  /// 対象を絞ってお知らせ（とクーポン）を配信する。通知は1人あたり週2回までに自動で調整
+  void sendCampaign(String seg, String store, String title, String body, String coupon) {
+    final ms = segmentMembers(s, seg, store);
+    if (ms.isEmpty) return say('対象の会員がいません');
+    final c = Campaign(id: s.cpid++, title: title, body: body, seg: seg, store: store, coupon: coupon, day: s.today, by: admin!.name);
+    for (final m in ms) {
+      final n = pushNotice(s, m, 'info', title, body);
+      if (n != null) {
+        n.camp = c.id;
+        c.n++;
+        if (n.push) c.pushed++;
+      }
+      if (coupon.isNotEmpty) issueCoupon(s, m, coupon, '配信');
+    }
+    s.campaigns.add(c);
+    addLog(s, admin!.name, '配信', title, '', '${segments[seg]}${store.isNotEmpty ? '・${storeById(s, store).name}' : ''} ${c.n}人');
+    say('${c.n}人に配信しました（プッシュ ${c.pushed}人・アプリ内のみ ${c.n - c.pushed}人）');
+    commit();
+  }
+
+  void createCoupon(String title, String desc, int days) {
+    if (title.trim().isEmpty) return say('クーポンの名前を入力してください');
+    s.coupons.add(Coupon(id: 'C${s.coupons.length + 1}', title: title.trim(), desc: desc.trim(), days: days));
+    addLog(s, admin!.name, 'クーポン作成', title.trim(), '', '作成');
+    say('クーポンを作成しました。配信時に付けられます');
+    commit();
   }
 
   // ---------------- 管理Web ----------------
@@ -545,7 +633,7 @@ class AppController extends ChangeNotifier {
   void advance(int n) {
     for (var i = 0; i < n; i++) {
       s.today++;
-      nightlyBatch(s);
+      nightlyBatch(s, viewer: local.login);
     }
     addLog(s, 'クレオ（操作パネル）', '日付を進める', '+$n日', fmtDay(s.today - n), fmtDay(s.today));
     say('${fmtDay(s.today)}になりました');
@@ -558,6 +646,7 @@ class AppController extends ChangeNotifier {
     final m = newMember(id, '新規 会員$n', 'S1', s.today);
     s.members.add(m);
     s.ifMem++;
+    issueCoupon(s, m, 'C1', '入会特典');
     addLog(s, 'IF-02 会員管理システム', '入会', id, '', m.name);
     addEvent(s, '${m.name}（$id）が入会 → 13週分の来店目標を作成（プログラム第${programFor(s, m).ver}版）');
     commit();
@@ -581,6 +670,7 @@ class AppController extends ChangeNotifier {
     m.pauseEnd = null;
     m.comebackReq = null;
     s.ifMem++;
+    issueCoupon(s, m, 'C4', '休会から復帰');
     addLog(s, 'IF-02 会員管理システム', '復帰', m.id, '休会', '在籍');
     addEvent(s, '${m.name}：休会から復帰');
     commit();

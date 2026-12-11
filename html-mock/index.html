@@ -75,6 +75,14 @@ label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
 .btns{display:grid;gap:8px;margin-top:10px}
 .stampfx{position:absolute;inset:0;z-index:10;display:grid;place-items:center;pointer-events:none;background:#0006}
 .stampfx div{width:180px;height:180px;border-radius:50%;border:8px solid var(--acc);color:var(--acc);background:#fff;display:grid;place-items:center;text-align:center;font-weight:900;font-size:22px;animation:pon .6s cubic-bezier(.2,1.6,.4,1) both}
+.qm{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.qm button{display:grid;justify-items:start;text-align:left;min-height:64px;padding:10px 12px;border-radius:16px;gap:2px}.qm small{font-weight:500;color:var(--mut);font-size:12px}
+.back{min-height:36px;border:0;background:none;padding:0;color:var(--acc);margin-bottom:4px}
+.cp{border:2px dashed var(--acc);border-radius:16px;padding:12px;margin-bottom:10px;background:var(--card)}
+.usedmark{display:inline-block;border:4px solid var(--acc);color:var(--acc);font-weight:900;font-size:26px;padding:4px 14px;border-radius:12px;transform:rotate(-8deg);margin:6px 0 12px}
+.stripe{height:14px;border-radius:7px;background:repeating-linear-gradient(90deg,var(--acc) 0 12px,#ffb38f 12px 24px);background-size:48px 100%;animation:slide 1s linear infinite;margin-top:8px}@keyframes slide{to{background-position:48px 0}}
+.hbars{display:grid;grid-template-columns:repeat(18,1fr);gap:3px;height:120px;align-items:end;margin-top:8px}.hbars div{display:grid;grid-template-rows:1fr auto;height:100%;align-items:end}.hbars i{display:block;background:var(--line);border-radius:3px 3px 0 0}.hbars span{font-size:10px;color:var(--mut);text-align:center;height:14px}
+.bdg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.bdg div{border:1px solid var(--line);border-radius:14px;padding:10px 6px;text-align:center;display:grid;gap:2px;opacity:.5;background:var(--card)}.bdg div.on{opacity:1;border-color:var(--acc)}.bdg span{font-size:28px}.bdg b{font-size:13px}.bdg small{font-size:10px;color:var(--mut)}
+.dbar{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;height:140px;align-items:end}.dbar div{display:grid;grid-template-rows:auto 1fr auto;height:100%;align-items:end;text-align:center;font-size:11px}.dbar i{display:block;background:var(--acc);border-radius:4px 4px 0 0}
 .chat{display:flex;flex-direction:column;gap:8px}.bub{max-width:86%;padding:9px 12px;border-radius:16px;white-space:pre-wrap;font-size:14px;line-height:1.6}
 .bub.u{align-self:flex-end;background:var(--acc);color:#fff;border-bottom-right-radius:4px}.bub.a{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:4px}
 .dots i{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--mut);margin:0 2px;animation:dot 1s infinite}.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
@@ -168,22 +176,24 @@ const rid=n=>{const a=new Uint8Array(n);crypto.getRandomValues(a);return [...a].
 const SUR=['山田','佐々木','高橋','伊藤','渡辺','中村','小林','加藤','吉田','山口','松本','井上','木村','林','清水','山崎','森','池田','橋本','阿部','石川','前田','藤田','岡田','長谷川','村上','近藤','坂本','遠藤','青木','西村','福田','太田','三浦','藤井'];
 const GIV=['葵','蓮','結衣','湊','陽菜','大翔','さくら','悠真','美咲','颯太','凛','蒼','芽依','陽向','結菜','樹','心春','律','杏','奏太','莉子','朝陽','紬','新','遥','匠','彩','翔'];
 const ROLES={trainer:'トレーナー',manager:'店長',hq:'本部担当',admin:'システム管理者'};
-const PERM={follow:['trainer','manager'],checkin:['trainer','manager'],report:['manager','hq'],program:['hq'],cmp:['hq'],logs:['manager','hq','admin'],users:['admin']};
-const PAGES=[['follow','フォロー対象一覧','SCR-A03'],['checkin','入館受付','SCR-A10'],['report','継続率レポート','SCR-A06'],['program','プログラム設定','SCR-A05'],['cmp','比較対象の設定','SCR-A07'],['logs','操作ログ','SCR-A08'],['users','利用者・権限・連携','SCR-A09']];
-const NTYPES=[['lapse','来店のお誘い'],['program','プログラムのお知らせ'],['msg','トレーナーからのメッセージ'],['comeback','休会明けのご案内']];
+const PERM={dash:['manager','hq'],follow:['trainer','manager'],checkin:['trainer','manager'],classes:['trainer','manager'],campaign:['hq'],report:['manager','hq'],program:['hq'],cmp:['hq'],logs:['manager','hq','admin'],users:['admin']};
+const PAGES=[['dash','ダッシュボード','SCR-A11'],['follow','フォロー対象一覧','SCR-A03'],['checkin','入館受付','SCR-A10'],['classes','クラス・予約','SCR-A12'],['campaign','配信・クーポン','SCR-A13'],['report','継続率レポート','SCR-A06'],['program','プログラム設定','SCR-A05'],['cmp','比較対象の設定','SCR-A07'],['logs','操作ログ','SCR-A08'],['users','利用者・権限・連携','SCR-A09']];
+const NTYPES=[['lapse','来店のお誘い'],['program','プログラムのお知らせ'],['msg','トレーナーからのメッセージ'],['comeback','休会明けのご案内'],['class','クラスのリマインド'],['info','お店からのお知らせ・クーポン']];
 const TIPS=['まずは週2回、30分でOK。マシンの使い方はスタッフへ','有酸素10分＋ストレッチで体を慣らそう','筋肉痛は成長のサイン。軽めの日もカウントされます','同じ曜日・時間に通うと習慣になりやすい','記録を見返して1か月の変化を確認しよう','フリーウエイトに挑戦。フォームはトレーナーへ','忙しい週は15分だけでも来店を','体組成の変化より「続けた回数」を褒めよう','新しいクラスに1つ参加してみよう','後半戦。週の目標を1回上乗せしてみる？','仲間を作ると続く。スタッフに声をかけてみよう','90日まであと2週。ゴールが見えてきました','最終週。ここまで来たら習慣です'];
+const CLS=[['ヨガ','森'],['HIIT','佐藤'],['ピラティス','高橋'],['ボディパンプ','田中'],['ストレッチ','森'],['初心者マシン講習','佐藤'],['ZUMBA','小川'],['体幹トレーニング','鈴木']];
+const SEGS={all:'全会員（在籍）',new30:'入会30日以内',lapse:'来店が途切れている',weekng:'今週の目標が未達',pause:'休会中'};
 const RESULTS=['話せた・来店予定','話せた・様子見','不在・会えず','退会の意向あり'];
 const SCEN={standard:'標準：入会3週目の会員',lapse:'来店途切れが多い店舗',goal:'90日達成の直前',pause:'休会からの復帰'};
 const CHECKS=[
  ['同意・通知許可・ログインを行う','REQ-001〜003'],['会員証のQRが60秒ごとに変わる','REQ-005'],['受付でQRを読み取り、スタンプが付く','REQ-005・007・020'],['日付を進め、途切れ通知が届く（週2回まで）','REQ-008'],['通知設定をオフにすると届かない','REQ-010'],['AIコーチに相談する','生成AI'],
  ['5回誤入力でロック、SMS確認コードでログイン','REQ-011'],['権限のない画面が開けない','REQ-012'],['フォロー対象に声かけを記録（3操作以内）','REQ-014・015'],['AIで文面を作りメッセージを送る','REQ-016'],['プログラム設定を変え、新規入会者から適用','REQ-017'],['継続率レポートで比較対象との差を見る','REQ-018・019'],
- ['休会明け14日前に案内が届く','REQ-009'],['退会の翌日に利用停止になる','REQ-021'],['アカウント削除を申請する','REQ-004'],['規約改訂で再同意を求められる','REQ-001'],['指摘を送る（画面ID・端末・日時が付く）','REQ-025'],['シナリオで初期化する','REQ-026']];
+ ['休会明け14日前に案内が届く','REQ-009'],['退会の翌日に利用停止になる','REQ-021'],['アカウント削除を申請する','REQ-004'],['規約改訂で再同意を求められる','REQ-001'],['指摘を送る（画面ID・端末・日時が付く）','REQ-025'],['シナリオで初期化する','REQ-026'],['クーポンを受け取り、使う','追加機能'],['クラスを予約し、前日にリマインドが届く','追加機能'],['混雑状況とバッジを見る','追加機能'],['対象を絞ってお知らせとクーポンを配信','追加機能'],['ダッシュボードと離脱リスクを確認','追加機能']];
 
 /* ---------- 初期データ ---------- */
-function newMember(id,name,store,join){return{id,name,store,join,status:'在籍',visits:[],notif:{lapse:true,program:true,msg:true,comeback:true},pw:null,tel:String(1000+hash(id)%9000)}}
+function newMember(id,name,store,join){return{id,name,store,join,status:'在籍',visits:[],notif:{lapse:true,program:true,msg:true,comeback:true,class:true,info:true},pw:null,tel:String(1000+hash(id)%9000)}}
 function seed(sc){
   const r=rng(sc==='lapse'?7:42);
-  const S={v:3,rev:0,by:'',scenario:sc,today:0,termsVer:1,termsLog:{1:'初版'},cmpByMember:false,qrKey:rid(16),
+  const S={v:4,rev:0,by:'',scenario:sc,today:0,termsVer:1,termsLog:{1:'初版'},cmpByMember:false,qrKey:rid(16),
     stores:[{id:'S1',name:'渋谷店',cmp:false},{id:'S2',name:'池袋店',cmp:false},{id:'S3',name:'新宿店',cmp:true}],
     programs:[{ver:1,from:-999,goals:Array(13).fill(2),need:10,gap:7,lapseText:'{name}さん、最近お会いできていません。10分だけでも体を動かしに来ませんか？',reward:'プロテインドリンク1杯無料',comebackText:'休会明けまであと14日。復帰月は会費500円引きでお待ちしています。'}],
     templates:['{name}さん、こんにちは！最近いかがですか？ストレッチだけの来店も大歓迎です。','{name}さん、トレーナーの{staff}です。メニューを軽めに組み直したので、ご都合の良い日に声をかけてください。','{name}さん、今週の目標まであと少し！お待ちしています。'],
@@ -212,17 +222,37 @@ function seed(sc){
   if(sc==='goal'){m.join=-86;m.visits=[];for(let w=0;w<12;w++){m.visits.push(m.join+w*7+1);if(w%4!==3)m.visits.push(m.join+w*7+4)}m.visits.push(-2)}
   if(sc==='pause'){m.join=-40;m.visits=[-40,-37,-33,-30,-26,-20];m.status='休会';m.pauseEnd=15}
   S.members.forEach(x=>x.visits.sort((a,b)=>a-b));
+  S.coupons=[{id:'C1',title:'入会特典：パーソナル体験1回無料',desc:'トレーナーと30分のパーソナル体験',days:30,auto:'join'},{id:'C2',title:'週目標達成：ドリンク1杯無料',desc:'受付でお好きなドリンクを1杯どうぞ',days:14,auto:'week'},{id:'C3',title:'90日達成特典',desc:S.programs[0].reward,days:30,auto:'goal'},{id:'C4',title:'おかえりなさい特典：タオル無料',desc:'復帰後の来店でレンタルタオルが無料',days:30,auto:'comeback'}];
+  S.issued=[];S.ciid=1;S.resv=[];S.rvid=1;S.campaigns=[];S.cpid=1;
+  S.classes=[];S.stores.forEach((st,si)=>{for(let dow=0;dow<7;dow++)(dow===0||dow===6?['10:00','14:00']:['07:30','19:30']).forEach((tm,i)=>{const c=CLS[(dow*2+i+si*3)%CLS.length];S.classes.push({id:`${st.id}-${dow}-${i}`,store:st.id,dow,time:tm,name:c[0],coach:c[1],cap:i?20:12})})});
+  for(const c of S.classes)for(let d=0;d<7;d++){if(dt(d).getDay()!==c.dow)continue;const pool=S.members.filter(m=>m.store===c.store&&m.status==='在籍'&&m.id!=='M001');const k=Math.floor(r()*c.cap*.75);for(let j=0;j<k&&pool.length;j++){const m=pool.splice(Math.floor(r()*pool.length),1)[0];S.resv.push({id:S.rvid++,cls:c.id,mid:m.id,day:d,status:'予約'})}}
+  for(const m of S.members){const since=-m.join;if(since<=30&&m.status==='在籍'){const used=r()<.45&&m.id!=='M001'?m.join+1+Math.floor(r()*Math.max(1,since-1)):null;S.issued.push({id:S.ciid++,cid:'C1',mid:m.id,day:m.join,exp:m.join+30,used})}
+    if(m.status==='在籍'&&since>14&&r()<.35){const d=-Math.floor(1+r()*12);S.issued.push({id:S.ciid++,cid:'C2',mid:m.id,day:d,exp:d+14,used:r()<.55?d+Math.floor(1+r()*5):null})}}
+  S.campaigns.push({id:S.cpid++,title:'年末年始の営業時間のお知らせ',body:'12/31〜1/3は10:00〜18:00の短縮営業です。',seg:'all',store:'',coupon:'',day:-6,n:212,pushed:198,opened:131,by:'田中 律子'});
   log(S,'システム','初期化',`シナリオ「${SCEN[sc]}」`,'','');
   return S;
 }
 function log(St,user,action,target,before,after){St.logs.unshift({t:new Date().toLocaleString('ja-JP'),day:St.today,user,action,target,before:String(before??''),after:String(after??'')});St.logs.length=Math.min(St.logs.length,250)}
+function issue(m,cid,note){const c=S.coupons.find(x=>x.id===cid);if(!c)return null;if(S.issued.some(x=>x.mid===m.id&&x.cid===cid&&(x.used==null&&x.exp>=S.today||cid==='C3'||cid==='C1')))return null;const it={id:S.ciid++,cid,mid:m.id,day:S.today,exp:S.today+c.days,used:null};S.issued.push(it);ev(`${m.name}へクーポン「${c.title}」を発行${note?`（${note}）`:''}`);return it}
+const myCoupons=m=>S.issued.filter(x=>x.mid===m.id&&x.used==null&&x.exp>=S.today);
+const clsOf=id=>S.classes.find(c=>c.id===id);
+const classesOn=(st,d)=>S.classes.filter(c=>c.store===st&&c.dow===dt(d).getDay()).sort((a,b)=>a.time.localeCompare(b.time));
+const resvOf=(cid,d)=>S.resv.filter(r=>r.cls===cid&&r.day===d&&r.status!=='キャンセル');
+const CROWD=[0,0,0,0,0,0,4,14,12,8,7,9,13,10,8,7,9,13,22,30,26,18,9,4];
+function crowd(st,h){const k={S1:1.2,S2:1,S3:.85}[st]||1,wk=dt(S.today).getDay(),w=(wk===0||wk===6)?(h>=10&&h<=17?1.7:.5):1;return Math.round(CROWD[h]*k*w+(h===new Date().getHours()?S.members.filter(m=>m.store===st&&m.visits.includes(S.today)).length*.6:0))}
+const crowdLv=n=>n<10?['空いています','g']:n<22?['やや混雑','a']:['混雑','a'];
+function risk(m){const ps=progState(m),gap=S.today-lastVisit(m),f=S.follow.filter(x=>x.mid===m.id).pop();const done=ps.w>0?ps.ok.slice(0,ps.w).filter(Boolean).length/ps.w:.5;let r=Math.min(45,gap/ps.p.gap*22)+(1-done)*25+(ps.since<=30?12:ps.since<=60?6:0)+(f&&f.result==='退会の意向あり'?20:0)+(f&&f.result==='話せた・来店予定'?-8:0);return Math.max(3,Math.min(97,Math.round(r)))}
+const riskLv=r=>r>=60?'高':r>=35?'中':'低';
+function badges(m){const ps=progState(m),v=new Set(m.visits).size;let st=0,best=0;for(let i=0;i<=Math.min(12,ps.w);i++){if(ps.ok[i]){st++;best=Math.max(best,st)}else if(i<ps.w)st=0}
+  return [['👟','初来店','はじめて来店した',v>=1],['🔥','3回来店','3回来店した',v>=3],['💪','10回来店','10回来店した',v>=10],['🏅','20回来店','20回来店した',v>=20],['📅','2週連続','週の目標を2週続けて達成',best>=2],['🗓','4週連続','週の目標を4週続けて達成',best>=4],['🧘','クラスデビュー','クラスに出席した',S.resv.some(r=>r.mid===m.id&&r.status==='出席')],['🎟','クーポン活用','クーポンを使った',S.issued.some(x=>x.mid===m.id&&x.used!=null)],['🏆','90日達成','90日目標を達成した',ps.done]]}
+function segMembers(seg,st){return S.members.filter(m=>{if(m.deleted||isCmp(m)||(st&&m.store!==st))return false;if(seg==='pause')return m.status==='休会';if(m.status!=='在籍')return false;if(seg==='new30')return S.today-m.join<=30;if(seg==='lapse')return S.today-lastVisit(m)>prog(m).gap;if(seg==='weekng'){const ps=progState(m);return ps.inProg&&ps.wv[ps.w]<ps.p.goals[ps.w]}return true})}
 function ev(t){S.events.unshift(`${fmt(S.today)} ${t}`);S.events.length=Math.min(S.events.length,60)}
 
 let S,LOC;
-const LKEY='keep90-local-v3',SKEY='keep90-state-v3';
+const LKEY='keep90-local-v4',SKEY='keep90-state-v4';
 function ld(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
 function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
-S=ld(SKEY);if(!S||S.v!==3)S=seed('standard');
+S=ld(SKEY);if(!S||S.v!==4)S=seed('standard');
 LOC=Object.assign({view:'m',m:{tab:'home'},a:{page:'follow'},offline:false,chat:{},checks:{},fbDone:{}},ld(LKEY)||{});
 const saveLoc=()=>sv(LKEY,LOC);
 
@@ -261,6 +291,9 @@ function pushN(m,type,title,body){
   return n;
 }
 function batch(){
+  for(const r of S.resv)if(r.day===S.today-1&&r.status==='予約')r.status='欠席';
+  for(const r of S.resv)if(r.day===S.today+1&&r.status==='予約'){const m=mem(r.mid),c=clsOf(r.cls);if(m&&c&&m.status==='在籍')pushN(m,'class','明日のクラスのご予約',`${fmt(r.day)} ${c.time}〜 ${c.name}（${c.coach}）。お待ちしています！`)}
+  for(const c of S.campaigns){const ns=S.notices.filter(n=>n.camp===c.id&&!n.read&&n.mid!==LOC.m.login);for(const n of ns)if(Math.random()<.35){n.read=true;c.opened++}}
   for(const m of S.members){
     if(m.deleted)continue;
     if(m.status==='退会'&&!m.stopped&&S.today>=m.retire+1){m.stopped=true;ev(`${m.name}：退会のためアプリ利用を停止`);log(S,'システム','利用停止',m.id,'有効','停止')}
@@ -287,6 +320,8 @@ function visit(mid,how,by){
   S.ifc.in++;S.ifc.last=new Date().toLocaleTimeString('ja-JP');
   const ps=progState(m);
   ev(`${m.name} が入館（${how}）${dup?'（本日2回目）':'→ 来店記録・スタンプ付与'}`);
+  if(!dup){if(ps.inProg&&ps.wv[ps.w]===ps.p.goals[ps.w])issue(m,'C2','週の目標を達成');if(ps.done)issue(m,'C3','90日目標を達成');
+    for(const r of S.resv)if(r.mid===m.id&&r.day===S.today&&r.status==='予約'){r.status='出席';ev(`${m.name}：${clsOf(r.cls).time} ${clsOf(r.cls).name} に出席`)}}
   if(ps.done&&!dup)ev(`${m.name}：90日目標を達成、特典を表示`);
   log(S,by||(how==='入退館ゲート'?'IF-01 入退館システム':'入館受付'),'来店記録',m.id,'',`${fmt(S.today)}（${how}）`);
   save();
@@ -366,6 +401,7 @@ function renderMember(){
       t.innerHTML=`<nav class="tbar">${[['home','ホーム'],['card','会員証'],['coach','コーチ'],['bell','お知らせ'],['gear','設定']].map(([k,l])=>`<button data-act="mtab" data-v="${k}" aria-current="${L.tab===k}">${ic(k)}${l}${k==='bell'&&un?`<span class="badge">${un}</span>`:''}</button>`).join('')}</nav>`;
       const V={home:()=>{sid=m.status==='休会'?'SCR-M08':'SCR-M04';return homeView(m)},card:()=>{sid='SCR-M05';return cardView(m)},coach:()=>{sid='SCR-M10';return coachView(m)},bell:()=>{sid='SCR-M06';return bellView(m,my)},gear:()=>{sid='SCR-M07';return gearView(m)}};
       if(!V[L.tab])L.tab='home';h=V[L.tab]();
+      if(L.tab==='home'&&L.sub){const SV={class:['SCR-M11',classView],coupon:['SCR-M12',couponView],crowd:['SCR-M13',crowdView],badge:['SCR-M14',badgeView]}[L.sub];if(SV){sid=SV[0];h=`<button class="back" data-act="msub" data-v="">‹ ホーム</button>`+SV[1](m)}}
       const nw=my.filter(n=>n.push&&n.id>(L.seenN||0));
       if(my.length&&Math.max(...my.map(n=>n.id))>(L.seenN||0)){L.seenN=Math.max(...my.map(n=>n.id));saveLoc()}
       if(nw.length&&L.perm==='granted'&&online())showPush(nw[0]);
@@ -380,6 +416,26 @@ function renderMember(){
   clearInterval(qrTimer);if(sid==='SCR-M05'){qrTimer=setInterval(tickQR,1000);tickQR()}
   if(sid==='SCR-M10'){const c=$('#chatBox');if(c)c.scrollTop=c.scrollHeight}
 }
+function classView(m){
+  let h='<div class="h1">クラス予約</div><p class="mut">'+esc(store(m.store).name)+'のクラスを7日先まで予約できます。前日にお知らせします。</p>';
+  for(let d=S.today;d<S.today+7;d++){const cs=classesOn(m.store,d);if(!cs.length)continue;h+=`<h4 style="margin:14px 0 6px">${d===S.today?'今日':d===S.today+1?'明日':''} ${fmt(d)}</h4>`;
+    h+=cs.map(c=>{const rs=resvOf(c.id,d),mine=rs.find(r=>r.mid===m.id),left=c.cap-rs.length,past=d===S.today&&c.time<`${String(new Date().getHours()).padStart(2,'0')}:${String(new Date().getMinutes()).padStart(2,'0')}`;
+      return `<div class="card row" style="padding:10px 12px;${mine?'border-color:var(--acc)':''}"><div><b class="num">${c.time}</b> <b>${esc(c.name)}</b><div class="mut">${esc(c.coach)}・${mine?(mine.status==='出席'?'出席済み':'予約済み'):left>0?`残り${left}枠`:'満席'}</div></div>${mine?(mine.status==='予約'?`<button data-act="rcancel" data-v="${mine.id}" style="min-height:38px">キャンセル</button>`:''):`<button class="pri" data-act="reserve" data-v="${c.id}" data-d="${d}" style="min-height:38px" ${left<=0||past?'disabled':''}>${past?'受付終了':left>0?'予約':'満席'}</button>`}</div>`}).join('')}
+  return h;
+}
+function couponView(m){
+  const cs=myCoupons(m),used=S.issued.filter(x=>x.mid===m.id&&x.used!=null).slice(-5).reverse();
+  return `<div class="h1">クーポン</div>${cs.length?cs.map(x=>{const c=S.coupons.find(y=>y.id===x.cid);return `<div class="cp"><div class="row"><b>${esc(c.title)}</b><span class="mut">${fmt(x.exp)}まで</span></div><div class="mut">${esc(c.desc)}</div><button class="pri" data-act="cpUse" data-v="${x.id}" style="width:100%;margin-top:8px">使う</button></div>`}).join(''):'<p class="card mut">使えるクーポンはありません。週の目標を達成するともらえます。</p>'}
+  ${used.length?`<h4>使用済み</h4>${used.map(x=>`<div class="mut">${fmt(x.used)} ${esc(S.coupons.find(y=>y.id===x.cid).title)}</div>`).join('')}`:''}
+  ${LOC.m.cpDlg?`<div class="ov"><div class="ovc"><b>このクーポンを使いますか？</b><p class="mut">受付でスタッフに画面を見せてから「使う」を押してください。使用後は元に戻せません。</p><div class="g2" style="grid-template-columns:1fr 1fr;gap:8px"><button data-act="cpNo">やめる</button><button class="pri" data-act="cpYes">使う</button></div></div></div>`:''}
+  ${LOC.m.cpShow?(()=>{const x=S.issued.find(y=>y.id===LOC.m.cpShow),c=S.coupons.find(y=>y.id===x.cid);return `<div class="ov" style="background:var(--acc)"><div class="ovc" style="text-align:center"><div class="usedmark">使用済み</div><b style="font-size:18px">${esc(c.title)}</b><p class="mut">${fmt(x.used)} ${esc(LOC.m.cpTime||'')} ・${esc(m.name)}さん</p><div class="stripe"></div><div class="btns"><button data-act="cpClose">閉じる</button></div></div></div>`})():''}`;
+}
+function crowdView(m){
+  const h0=new Date().getHours(),now=crowd(m.store,h0),lv=crowdLv(now),mx=Math.max(...CROWD.map((_,h)=>crowd(m.store,h)),1);
+  return `<div class="h1">混雑状況</div><div class="card"><div class="mut">${esc(store(m.store).name)}・現在（${h0}時台）</div><div class="row"><b style="font-size:26px">${lv[0]}</b><span class="mut">推定 ${now}人</span></div></div>
+  <div class="card"><b>時間帯ごとの混み具合（${fmt(S.today)}）</b><div class="hbars">${CROWD.map((_,h)=>h<6?'':`<div title="${h}時 約${crowd(m.store,h)}人"><i style="height:${Math.max(4,crowd(m.store,h)/mx*100)}%;${h===h0?'background:var(--acc)':''}"></i><span>${h%3===0?h:''}</span></div>`).join('')}</div><p class="mut" style="margin:6px 0 0">${h0<17?'19〜21時がもっとも混みます。空いている時間を狙うなら14〜16時がおすすめです。':'このあと22時以降は空いてきます。'}</p></div>`;
+}
+function badgeView(m){const b=badges(m);return `<div class="h1">バッジ</div><p class="mut">${b.filter(x=>x[3]).length}/${b.length} 獲得</p><div class="bdg">${b.map(x=>`<div class="${x[3]?'on':''}"><span>${x[3]?x[0]:'🔒'}</span><b>${x[1]}</b><small>${x[2]}</small></div>`).join('')}</div>`}
 function homeView(m){
   const ps=progState(m),wk=ps.w,goal=ps.p.goals[wk],cnt=ps.wv[wk],ws=m.join+wk*7;
   const days=[...Array(7)].map((_,i)=>{const d=ws+i,on=m.visits.includes(d);return `<div class="st ${on?'on':''}" title="${fmt(d)}">${on?'来店':fmt(d).replace(/\(.\)/,'')}</div>`}).join('');
@@ -389,6 +445,8 @@ function homeView(m){
   h+=`<div class="mut">${esc(m.name)} さん・${esc(store(m.store).name)}</div>
   <div class="card ring"><svg width="84" height="84" viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="34" fill="none" stroke="var(--soft)" stroke-width="9"/><circle cx="42" cy="42" r="34" fill="none" stroke="var(--acc)" stroke-width="9" stroke-linecap="round" stroke-dasharray="${C*pct} ${C}" transform="rotate(-90 42 42)"/><text x="42" y="47" text-anchor="middle" font-size="18" font-weight="800" fill="currentColor" font-family="Archivo">${Math.min(90,ps.since)}</text></svg>
   <div><div class="mut">90日プログラム</div><div style="font-weight:900;font-size:19px">${ps.inProg?`DAY ${ps.since} / 90`:'プログラム完了'}</div><div class="mut">達成 <b class="num" style="color:var(--ink)">${ps.okN}</b> 週 ／ 目標 ${ps.p.need} 週</div></div></div>`;
+  {const cn=crowd(m.store,new Date().getHours()),lv=crowdLv(cn),cps=myCoupons(m).length,rv=S.resv.filter(r=>r.mid===m.id&&r.day>=S.today&&r.status==='予約').length,bd=badges(m);
+  h+=`<div class="qm"><button data-act="msub" data-v="class">クラス予約<small>${rv?`予約 ${rv}件`:'空きを見る'}</small></button><button data-act="msub" data-v="coupon">クーポン<small>${cps?`<b style="color:var(--acc)">${cps}枚</b> 使えます`:'なし'}</small></button><button data-act="msub" data-v="crowd">混雑状況<small><span class="chip ${lv[1]}">${lv[0]}</span></small></button><button data-act="msub" data-v="badge">バッジ<small>${bd.filter(b=>b[3]).length}/${bd.length} 獲得</small></button></div>`}
   if(ps.done)h+=`<div class="card reward"><div style="font-size:12px">90日目標 達成！</div><div style="font-size:20px;font-weight:900">${esc(ps.p.reward)}</div><div style="font-size:12px">受付でこの画面を見せてください</div></div>`;
   if(ps.inProg)h+=`<div class="card"><div class="row"><b>第${wk+1}週の目標</b><span class="chip ${cnt>=goal?'g':'a'}">${cnt>=goal?'達成':`あと${goal-cnt}回`}</span></div><div style="font-size:30px" class="num">${cnt}<small style="font-size:16px"> / ${goal} 回</small></div><div class="stamps">${days}</div><p class="mut" style="margin:10px 0 0">💡 ${esc(TIPS[wk])}</p></div>`;
   h+=`<div class="card"><b>13週の歩み</b><div class="wk">${ps.ok.map((o,i)=>`<i class="${o?'ok':''} ${i===wk&&ps.inProg?'now':''}" title="第${i+1}週 ${ps.wv[i]}回"></i>`).join('')}</div><div class="mut" style="margin-top:6px">塗りつぶし＝週の目標達成</div></div>
@@ -492,21 +550,54 @@ function renderAdmin(){
     const pg=A.page;const allowed=PERM[pg]?.includes(a.role);
     h=`<nav class="anav"><div class="brand">KEEP<span>90</span> 管理</div>${PAGES.map(([k,l])=>`<button data-act="apage" data-v="${k}" aria-current="${pg===k}" class="${PERM[k].includes(a.role)?'':'lock'}">${PERM[k].includes(a.role)?'':'🔒 '}${l}</button>`).join('')}<div class="who">${esc(a.name)}<br>${ROLES[a.role]}${a.store?'・'+esc(store(a.store).name):''}<br><button data-act="alogout" style="color:#fff;padding:0;min-height:32px">ログアウト</button></div></nav><div class="amain">`;
     if(!allowed){sid='SCR-A99';h+=`<div class="deny"><div style="font-size:48px">🔒</div><h3>この画面を表示する権限がありません</h3><p class="mut">現在のロール：${ROLES[a.role]}。必要な場合はシステム管理者に依頼してください。</p></div>`}
-    else{sid=PAGES.find(x=>x[0]===pg)[2];h+=({follow:pFollow,checkin:pCheckin,report:pReport,program:pProgram,cmp:pCmp,logs:pLogs,users:pUsers}[pg])(a)}
+    else{sid=PAGES.find(x=>x[0]===pg)[2];h+=({dash:pDash,classes:pClasses,campaign:pCampaign,follow:pFollow,checkin:pCheckin,report:pReport,program:pProgram,cmp:pCmp,logs:pLogs,users:pUsers}[pg])(a)}
     h+='</div>';
   }
   el.innerHTML=h;aSid=sid;$('#aSid').textContent=sid;
 }
 function pFollow(a){
-  const q=(LOC.a.q||'').trim(),L=followList(a).filter(x=>!q||x.m.name.includes(q)||x.m.id.includes(q.toUpperCase())),tm=LOC.a.method||'対面';
+  const q=(LOC.a.q||'').trim(),srt=LOC.a.sort||'score',L=followList(a).filter(x=>!q||x.m.name.includes(q)||x.m.id.includes(q.toUpperCase())).map(x=>({...x,rk:risk(x.m)})),tm=LOC.a.method||'対面';if(srt==='risk')L.sort((x,y)=>(!!x.f-!!y.f)||y.rk-x.rk);
   return `<div class="row" style="flex-wrap:wrap"><h3>フォロー対象一覧</h3><button data-act="csvFollow">CSV出力</button></div><p class="mut">${a.store?esc(store(a.store).name):'全店'}｜来店が途切れた会員を優先度順に表示（途切れ日数＋入会からの浅さ）。結果ボタンを押すと記録されます。</p>
-  <div class="row" style="justify-content:flex-start;flex-wrap:wrap"><span class="mut">声かけの方法</span><div class="seg">${['対面','アプリメッセージ'].map(x=>`<button data-act="method" data-v="${x}" aria-pressed="${tm===x}">${x}</button>`).join('')}</div><span class="chip">対象 ${L.filter(x=>!x.f).length} 名</span><input id="fq" placeholder="名前・会員番号で絞り込み" value="${esc(q)}" style="max-width:240px"></div>
-  <div class="fl">${L.length?L.map((x,i)=>`<div class="fi ${x.f?'done':''}"><div class="rk num">${i+1}</div><div class="row" style="flex-wrap:wrap"><b><a href="#" data-act="mdetail" data-v="${x.m.id}" style="color:inherit">${esc(x.m.name)}</a> <span class="mut">${x.m.id}</span></b>${x.f?`<span class="chip g">記録済：${esc(x.f.result)}</span>`:`<span class="chip a">優先度 ${x.score}</span>`}</div>
+  <div class="row" style="justify-content:flex-start;flex-wrap:wrap"><span class="mut">声かけの方法</span><div class="seg">${['対面','アプリメッセージ'].map(x=>`<button data-act="method" data-v="${x}" aria-pressed="${tm===x}">${x}</button>`).join('')}</div><span class="chip">対象 ${L.filter(x=>!x.f).length} 名</span><input id="fq" placeholder="名前・会員番号で絞り込み" value="${esc(q)}" style="max-width:240px"><div class="seg">${[['score','優先度順'],['risk','離脱リスク順']].map(([k,l])=>`<button data-act="fsort" data-v="${k}" aria-pressed="${srt===k}">${l}</button>`).join('')}</div></div>
+  <div class="fl">${L.length?L.map((x,i)=>`<div class="fi ${x.f?'done':''}"><div class="rk num">${i+1}</div><div class="row" style="flex-wrap:wrap"><b><a href="#" data-act="mdetail" data-v="${x.m.id}" style="color:inherit">${esc(x.m.name)}</a> <span class="mut">${x.m.id}</span></b><span style="display:flex;gap:6px;flex-wrap:wrap">${x.f?`<span class="chip g">記録済：${esc(x.f.result)}</span>`:`<span class="chip a">優先度 ${x.score}</span>`}<span class="chip ${x.rk>=60?'a':''}" title="AIによる離脱リスクの予測">✦ 離脱リスク ${x.rk}（${riskLv(x.rk)}）</span></span></div>
   <div class="mut">最終来店 ${fmt(lastVisit(x.m))}・<b style="color:var(--ink)">${x.gap}日</b>途切れ／入会${x.since}日目${x.since<=30?'（初月）':''}・${esc(store(x.m.store).name)}</div>
   <div class="acts">${RESULTS.map(r=>`<button data-act="frec" data-v="${x.m.id}" data-r="${r}">${r}</button>`).join('')}<button class="dark" data-act="msgOpen" data-v="${x.m.id}">メッセージ</button></div></div>`).join(''):`<p class="card">${q?'該当する会員はいません。':'現在フォロー対象の会員はいません。'}</p>`}</div>
   <h4>最近の声かけ記録</h4><div class="scroll"><table><tr><th>日付</th><th>会員</th><th>方法</th><th>結果</th><th>担当</th><th></th></tr>${S.follow.map((f,i)=>({f,i})).filter(({f})=>!a.store||mem(f.mid)?.store===a.store).slice(-8).reverse().map(({f,i})=>`<tr><td>${fmt(f.day)}</td><td>${esc(mem(f.mid)?.name)}</td><td>${f.method}</td><td>${esc(f.result)}</td><td>${esc(f.by)}</td><td>${f.day===S.today&&f.by===a.name&&f.method==='対面'?`<button data-act="fundo" data-v="${i}" style="min-height:32px">取り消す</button>`:''}</td></tr>`).join('')||'<tr><td colspan="6" class="mut">まだ記録はありません</td></tr>'}</table></div>`;
 }
 let lastCheck=null;
+function pDash(a){
+  const st=a.store,ms=S.members.filter(m=>!m.deleted&&(!st||m.store===st)),act=ms.filter(m=>m.status==='在籍');
+  const days=[...Array(7)].map((_,i)=>S.today-6+i),cnt=days.map(d=>ms.filter(m=>m.visits.includes(d)).length),mx=Math.max(...cnt,1);
+  const fl=followList(a.store?a:null),done=fl.filter(x=>x.f).length,newM=ms.filter(m=>S.today-m.join<7&&S.today-m.join>=0).length;
+  const cls=S.classes.filter(c=>!st||c.store===st);let seats=0,booked=0;for(let d=S.today;d<S.today+7;d++)for(const c of cls)if(c.dow===dt(d).getDay()){seats+=c.cap;booked+=resvOf(c.id,d).length}
+  const iss=S.issued.filter(x=>{const m=mem(x.mid);return m&&(!st||m.store===st)}),usedN=iss.filter(x=>x.used!=null).length;
+  const hi=act.filter(m=>!isCmp(m)).map(m=>({m,r:risk(m)})).sort((x,y)=>y.r-x.r).slice(0,5);
+  const todayCls=S.stores.filter(s=>!st||s.id===st).flatMap(s=>classesOn(s.id,S.today).map(c=>({c,n:resvOf(c.id,S.today).length})));
+  return `<h3>ダッシュボード</h3><p class="mut">${st?esc(store(st).name):'全店'}｜${fmt(S.today)}時点</p>
+  <div class="kpis"><div class="kpi"><small>本日の入館</small><div class="num">${cnt[6]}<small>人</small></div><small>前日 ${cnt[5]}人</small></div><div class="kpi"><small>在籍会員</small><div class="num">${act.length}<small>人</small></div><small>今週の入会 ${newM}人</small></div><div class="kpi"><small>フォロー対象</small><div class="num">${fl.length}<small>人</small></div><small>声かけ済み ${done}人（${fl.length?Math.round(done/fl.length*100):0}%）</small></div><div class="kpi"><small>クラス予約率（7日間）</small><div class="num">${seats?Math.round(booked/seats*100):0}<small>%</small></div><small>${booked}/${seats}枠</small></div><div class="kpi"><small>クーポン利用率</small><div class="num">${iss.length?Math.round(usedN/iss.length*100):0}<small>%</small></div><small>${usedN}/${iss.length}枚</small></div></div>
+  <div class="g2"><div class="card"><b>入館数（直近7日）</b><div class="dbar" style="margin-top:10px">${cnt.map((n,i)=>`<div><span class="num">${n}</span><i style="height:${n/mx*100}%;${i===6?'':'opacity:.55'}"></i><span>${fmt(days[i]).replace(/\(.\)/,'')}</span></div>`).join('')}</div></div>
+  <div class="card"><div class="row"><b>離脱リスクが高い会員</b><span class="aichip">AI予測</span></div>${hi.map(x=>`<div class="row" style="margin-top:8px"><a href="#" data-act="mdetail" data-v="${x.m.id}" style="color:inherit">${esc(x.m.name)} <span class="mut">${x.m.id}</span></a><span class="chip ${x.r>=60?'a':''}">${x.r}（${riskLv(x.r)}）</span></div>`).join('')||'<p class="mut">該当なし</p>'}</div></div>
+  <div class="card"><b>本日のクラス</b>${todayCls.map(({c,n})=>`<div class="row" style="margin-top:8px"><span><b class="num">${c.time}</b> ${esc(c.name)} <span class="mut">${esc(store(c.store).name)}・${esc(c.coach)}</span></span><span>${n}/${c.cap}人</span></div>`).join('')||'<p class="mut">本日のクラスはありません</p>'}</div>`;
+}
+function pClasses(a){
+  const d=LOC.a.cday==null||LOC.a.cday<S.today?S.today:LOC.a.cday,sts=S.stores.filter(s=>!a.store||s.id===a.store);
+  return `<h3>クラス・予約</h3><p class="mut">${a.store?esc(store(a.store).name):'全店'}｜予約者の出欠を記録します。出席にすると来店も記録されます。</p>
+  <div class="seg" style="flex-wrap:wrap">${[...Array(7)].map((_,i)=>`<button data-act="cday" data-v="${S.today+i}" aria-pressed="${d===S.today+i}">${i===0?'今日':fmt(S.today+i)}</button>`).join('')}</div>
+  ${sts.map(st=>classesOn(st.id,d).map(c=>{const rs=resvOf(c.id,d);return `<div class="card" style="margin-top:12px"><div class="row"><b><span class="num">${c.time}</span> ${esc(c.name)}</b><span class="mut">${esc(st.name)}・${esc(c.coach)}・${rs.length}/${c.cap}人</span></div>
+  <div class="scroll"><table><tr><th>会員</th><th>状態</th><th></th></tr>${rs.map(r=>{const m=mem(r.mid);return `<tr><td>${esc(m?.name)} <span class="mut">${r.mid}</span></td><td>${r.status==='出席'?'<span class="chip g">出席</span>':r.status==='欠席'?'<span class="chip a">欠席</span>':'予約'}</td><td style="white-space:nowrap">${r.status==='予約'&&d===S.today?`<button data-act="attend" data-v="${r.id}" style="min-height:34px">出席</button> <button data-act="absent" data-v="${r.id}" style="min-height:34px">欠席</button>`:''}</td></tr>`}).join('')||'<tr><td colspan="3" class="mut">予約はありません</td></tr>'}</table></div></div>`}).join('')).join('')||'<p class="card">この日のクラスはありません</p>'}`;
+}
+function pCampaign(a){
+  const F=LOC.a.cf||{seg:'lapse',store:'',coupon:'',title:'',body:''},n=segMembers(F.seg,F.store).length;
+  const cstat=S.coupons.map(c=>{const is=S.issued.filter(x=>x.cid===c.id);return{c,n:is.length,u:is.filter(x=>x.used!=null).length}});
+  return `<h3>配信・クーポン</h3><p class="mut">対象を絞ってお知らせとクーポンを配信します。通知は1人あたり週2回までに自動で調整されます。</p>
+  <form class="card" data-form="camp"><b>新しい配信</b><div class="g2"><div><label for="cfSeg">対象</label><select id="cfSeg" name="seg">${Object.entries(SEGS).map(([k,v])=>`<option value="${k}" ${F.seg===k?'selected':''}>${v}</option>`).join('')}</select></div><div><label for="cfStore">店舗</label><select id="cfStore" name="store"><option value="">全店（比較対象を除く）</option>${S.stores.filter(s=>!s.cmp).map(s=>`<option value="${s.id}" ${F.store===s.id?'selected':''}>${esc(s.name)}</option>`).join('')}</select></div></div>
+  <label for="cfTitle">タイトル</label><input id="cfTitle" name="title" value="${esc(F.title||'今週こそ、もう一度。')}" required><label for="cfBody">本文</label><textarea id="cfBody" name="body" rows="3" required>${esc(F.body||'ご来店をお待ちしています。今週ご来店の方にドリンク1杯をプレゼントします。')}</textarea>
+  <label for="cfCp">クーポンを付ける</label><select id="cfCp" name="coupon"><option value="">付けない</option>${S.coupons.map(c=>`<option value="${c.id}" ${F.coupon===c.id?'selected':''}>${esc(c.title)}</option>`).join('')}</select>
+  <p><b>対象 <span id="cfN" class="num">${n}</span> 人</b> <span class="mut">に配信します</span></p><div class="btns"><button class="pri">配信する</button></div></form>
+  <h4>配信履歴</h4><div class="scroll"><table><tr><th>日付</th><th>タイトル</th><th>対象</th><th class="r">配信</th><th class="r">プッシュ</th><th class="r">開封率</th><th>クーポン</th></tr>${S.campaigns.slice().reverse().map(c=>`<tr><td>${fmt(c.day)}</td><td>${esc(c.title)}</td><td>${SEGS[c.seg]}${c.store?'・'+esc(store(c.store).name):''}</td><td class="r">${c.n}</td><td class="r">${c.pushed}</td><td class="r">${c.n?Math.round(c.opened/c.n*100):0}%</td><td>${c.coupon?esc(S.coupons.find(x=>x.id===c.coupon)?.title):'—'}</td></tr>`).join('')}</table></div>
+  <h4>クーポン</h4><div class="scroll"><table><tr><th>クーポン</th><th>発行</th><th class="r">発行数</th><th class="r">利用数</th><th class="r">利用率</th><th class="r">有効日数</th></tr>${cstat.map(x=>`<tr><td>${esc(x.c.title)}<br><span class="mut">${esc(x.c.desc)}</span></td><td>${{join:'入会時に自動',week:'週目標達成で自動',goal:'90日達成で自動',comeback:'復帰時に自動'}[x.c.auto]||'配信で付与'}</td><td class="r">${x.n}</td><td class="r">${x.u}</td><td class="r">${x.n?Math.round(x.u/x.n*100):0}%</td><td class="r">${x.c.days}日</td></tr>`).join('')}</table></div>
+  <form class="card" data-form="newcp" style="margin-top:12px"><b>クーポンを作成</b><div class="g2"><div><label>名前</label><input name="title" required placeholder="例：平日昼の来店でプロテイン半額"></div><div><label>内容</label><input name="desc" required placeholder="受付で画面を見せてください"></div><div><label>有効日数</label><input name="days" type="number" min="1" max="90" value="14"></div></div><div class="btns"><button>作成する</button></div></form>`;
+}
 function pCheckin(a){
   const today=S.members.filter(m=>m.visits.includes(S.today)&&(!a.store||m.store===a.store));
   const r=lastCheck;
@@ -565,6 +656,7 @@ function memberDetail(id){
   modal(`<div class="row"><b style="font-size:18px">${esc(m.name)}</b><span class="mut">${m.id}・${esc(store(m.store).name)}</span></div>
   <p class="mut">入会 ${fmt(m.join)}（${ps.since}日目）・状態 ${m.status}${isCmp(m)?'・比較対象':''}・プログラム第${ps.p.ver}版</p>
   <b>90日間の来店</b><div style="display:grid;grid-template-columns:repeat(13,1fr);gap:3px;margin:6px 0 4px">${cells}</div><p class="mut">週目標の達成 ${ps.okN}/13週（必要 ${ps.p.need}週）・最終来店 ${fmt(lastVisit(m))}</p>
+  <div class="row" style="justify-content:flex-start;gap:8px;margin-bottom:10px">${m.status==='在籍'?`<span class="chip ${risk(m)>=60?'a':''}">✦ 離脱リスク ${risk(m)}（${riskLv(risk(m))}）</span>`:''}<span class="chip">クーポン ${myCoupons(m).length}枚</span><span class="chip">クラス予約 ${S.resv.filter(r=>r.mid===id&&r.day>=S.today&&r.status==='予約').length}件</span><span class="chip">バッジ ${badges(m).filter(b=>b[3]).length}</span></div>
   <b>送ったお知らせ</b><div class="mut" style="margin:4px 0 10px">${N.map(n=>`${fmt(n.day)} ${esc(n.title)}${n.push?'':'（アプリ内のみ）'}`).join('<br>')||'なし'}</div>
   <b>声かけの記録</b><div class="mut" style="margin:4px 0 10px">${F.map(f=>`${fmt(f.day)} ${f.method}：${esc(f.result)}（${esc(f.by)}）`).join('<br>')||'なし'}</div>
   <div class="btns"><button data-act="mclose">閉じる</button></div>`);
@@ -621,8 +713,19 @@ document.addEventListener('click',e=>{
   case 'permOn':L.permAsked=true;askNotif();break;
   case 'permOff':setPerm('denied');break;
   case 'perm':setPerm(v);break;
-  case 'mtab':L.tab=v;saveLoc();renderMember();break;
-  case 'readAll':S.notices.forEach(n=>{if(n.mid===L.login)n.read=true});save();break;
+  case 'mtab':L.tab=v;L.sub='';saveLoc();renderMember();break;
+  case 'msub':L.sub=v;saveLoc();renderMember();$('#mBody').scrollTop=0;break;
+  case 'reserve':{const c=clsOf(v),d=+t.dataset.d;if(resvOf(c.id,d).length>=c.cap){toast('満席のため予約できません');return}if(S.resv.some(r=>r.mid===me.id&&r.day===d&&r.cls===c.id&&r.status!=='キャンセル'))return;S.resv.push({id:S.rvid++,cls:c.id,mid:me.id,day:d,status:'予約'});log(S,me.id,'クラス予約',`${fmt(d)} ${c.time} ${c.name}`,'','予約');ev(`${me.name}：${fmt(d)} ${c.time} ${c.name} を予約`);save();toast(`${fmt(d)} ${c.time} ${c.name} を予約しました`);break}
+  case 'rcancel':{const r=S.resv.find(x=>x.id==v);r.status='キャンセル';const c=clsOf(r.cls);log(S,me.id,'クラス予約キャンセル',`${fmt(r.day)} ${c.time} ${c.name}`,'予約','キャンセル');save();toast('予約をキャンセルしました');break}
+  case 'cpUse':L.cpDlg=+v;renderMember();break;
+  case 'cpNo':L.cpDlg=0;renderMember();break;
+  case 'cpYes':{const x=S.issued.find(y=>y.id===L.cpDlg);x.used=S.today;L.cpShow=x.id;L.cpTime=nowS();L.cpDlg=0;const c=S.coupons.find(y=>y.id===x.cid);log(S,me.id,'クーポン利用',c.title,'未使用','使用済み');ev(`${me.name}：クーポン「${c.title}」を使用`);save();break}
+  case 'cpClose':L.cpShow=0;renderMember();break;
+  case 'fsort':A.sort=v;saveLoc();renderAdmin();break;
+  case 'cday':A.cday=+v;saveLoc();renderAdmin();break;
+  case 'attend':{const r=S.resv.find(x=>x.id==v);const res=visit(r.mid,'クラス受付',ac.name);if(res.ok){r.status='出席';save();toast(`${res.m.name}さんの出席と来店を記録しました`)}else toast(res.msg);break}
+  case 'absent':{const r=S.resv.find(x=>x.id==v);r.status='欠席';log(S,ac.name,'クラス欠席',r.mid,'予約','欠席');save();break}
+  case 'readAll':S.notices.forEach(n=>{if(n.mid===L.login&&!n.read){n.read=true;if(n.camp){const c=S.campaigns.find(x=>x.id===n.camp);if(c)c.opened++}}});save();break;
   case 'ntog':{const before=me.notif[v]!==false;me.notif[v]=t.checked;log(S,me.id,'通知設定変更',NTYPES.find(x=>x[0]===v)[1],before?'オン':'オフ',t.checked?'オン':'オフ');save();break}
   case 'mlogout':L.login=null;L.seenN=0;L.seenV=null;L.lastQR=null;L.tab='home';L.err='';saveLoc();toast('ログアウトしました');render();break;
   case 'delAsk':L.delDlg=true;renderMember();break;
@@ -662,9 +765,9 @@ document.addEventListener('click',e=>{
   case 'adv':advance(+v);toast(`${fmt(S.today)}になりました`);break;
   case 'pvisit':{const r=visit($('#pv').value,'入退館ゲート');if(!r.ok)toast(r.msg);break}
   case 'pqr':{const m=mem($('#pv').value);const c=checkToken(qrToken(m.id,qrSlot()));const r=c.ok?visit(c.mid,'入館QR','入館受付'):c;lastCheck=r.ok?{ok:true,dup:r.dup,msg:`${r.m.name}さん（${r.m.id}）${r.ps.inProg?`今週${r.ps.wv[r.ps.w]}回目`:'本日の来店を記録しました'}`}:{ok:false,msg:r.msg};if(!r.ok)toast(r.msg);renderAdmin();break}
-  case 'pjoin':{const n=S.members.length+1,id='M'+String(n).padStart(3,'0');const m=newMember(id,SUR[(n*11)%SUR.length]+' '+GIV[(n*3)%GIV.length],'S1',S.today);S.members.push(m);S.ifc.mem++;log(S,'IF-02 会員管理システム','入会',id,'',m.name);ev(`${m.name}（${id}）が入会 → 13週分の来店目標を作成（プログラム第${prog(m).ver}版）`);save();break}
+  case 'pjoin':{const n=S.members.length+1,id='M'+String(n).padStart(3,'0');const m=newMember(id,SUR[(n*11)%SUR.length]+' '+GIV[(n*3)%GIV.length],'S1',S.today);S.members.push(m);S.ifc.mem++;issue(m,'C1','入会特典');log(S,'IF-02 会員管理システム','入会',id,'',m.name);ev(`${m.name}（${id}）が入会 → 13週分の来店目標を作成（プログラム第${prog(m).ver}版）`);save();break}
   case 'ppause':{const m=mem($('#pm').value);if(m.status!=='在籍'){toast('在籍中の会員を選んでください');return}m.status='休会';m.pauseEnd=S.today+30;S.ifc.mem++;log(S,'IF-02 会員管理システム','休会',m.id,'在籍',`休会（〜${fmt(m.pauseEnd)}）`);ev(`${m.name}：休会（${fmt(m.pauseEnd)}まで）。終了14日前に案内を通知`);save();break}
-  case 'presume':{const m=mem($('#pm').value);if(m.status!=='休会'){toast('休会中の会員を選んでください');return}m.status='在籍';m.pauseEnd=null;m.comebackReq=null;S.ifc.mem++;log(S,'IF-02 会員管理システム','復帰',m.id,'休会','在籍');ev(`${m.name}：休会から復帰`);save();break}
+  case 'presume':{const m=mem($('#pm').value);if(m.status!=='休会'){toast('休会中の会員を選んでください');return}m.status='在籍';m.pauseEnd=null;m.comebackReq=null;S.ifc.mem++;issue(m,'C4','休会から復帰');log(S,'IF-02 会員管理システム','復帰',m.id,'休会','在籍');ev(`${m.name}：休会から復帰`);save();break}
   case 'pretire':{const m=mem($('#pm').value);if(m.status==='退会'){toast('すでに退会済みです');return}const b=m.status;m.status='退会';m.retire=S.today;S.ifc.mem++;log(S,'IF-02 会員管理システム','退会',m.id,b,'退会');ev(`${m.name}：退会 → 翌日の夜間処理でアプリ利用を停止`);save();break}
   case 'pterms':S.termsVer++;S.termsLog[S.termsVer]=`通知の送信上限（週2回）と、AIコーチでの情報の扱いを明記しました。`;log(S,'クレオ（操作パネル）','規約改訂',`第${S.termsVer}版`,`第${S.termsVer-1}版`,`第${S.termsVer}版`);save();toast('規約を改訂しました。「アプリ再起動」で再同意画面を確認できます');break;
   case 'prestart':L.tab='home';saveLoc();render();toast('アプリを再起動しました');break;
@@ -687,7 +790,7 @@ document.addEventListener('change',e=>{const t=e.target;
   if(t.dataset.act==='role'){const x=S.accounts[t.dataset.v];log(S,acc().name,'権限変更',x.email,ROLES[x.role],ROLES[t.value]);x.role=t.value;save()}
 
 });
-document.addEventListener('input',e=>{if(e.target.id==='fq'){LOC.a.q=e.target.value;const pos=e.target.selectionStart;renderAdmin();const n=$('#fq');if(n){n.focus();n.setSelectionRange(pos,pos)}}});
+document.addEventListener('input',e=>{if(e.target.closest&&e.target.closest('[data-form=camp]')){const f=e.target.form;const E=f.elements;LOC.a.cf={seg:E.seg.value,store:E.store.value,coupon:E.coupon.value,title:E.title.value,body:E.body.value};saveLoc();$('#cfN').textContent=segMembers(E.seg.value,E.store.value).length}if(e.target.id==='fq'){LOC.a.q=e.target.value;const pos=e.target.selectionStart;renderAdmin();const n=$('#fq');if(n){n.focus();n.setSelectionRange(pos,pos)}}});
 document.addEventListener('submit',async e=>{
   e.preventDefault();const f=e.target.dataset.form,L=LOC.m,A=LOC.a;
   if(f==='coach'){const i=$('#coachIn');const q=i.value;i.value='';coachAsk(q)}
@@ -710,6 +813,12 @@ document.addEventListener('submit',async e=>{
   if(f==='manualIn'){const id=$('#mno').value.trim().toUpperCase();const m=mem(id);const ac=acc();
     if(!m||m.deleted){lastCheck={ok:false,msg:'会員が見つかりません'};renderAdmin();return}
     const r=visit(id,'受付（会員番号）',ac.name);lastCheck=r.ok?{ok:true,dup:r.dup,msg:`${r.m.name}さん（${r.m.id}）${r.ps.inProg?`今週${r.ps.wv[r.ps.w]}回目`:'本日の来店を記録しました'}${r.ps.done?'・90日目標達成！特典をお渡しください':''}`}:{ok:false,msg:r.msg};renderAdmin()}
+  if(f==='camp'){const fd=new FormData(e.target),seg=fd.get('seg'),st=fd.get('store'),cp=fd.get('coupon'),title=String(fd.get('title')).trim(),body=String(fd.get('body')).trim(),ac=acc();
+    const ms=segMembers(seg,st);if(!ms.length){toast('対象の会員がいません');return}
+    const c={id:S.cpid++,title,body,seg,store:st,coupon:cp,day:S.today,n:0,pushed:0,opened:0,by:ac.name};
+    for(const m of ms){const n=pushN(m,'info',title,body);if(n){n.camp=c.id;c.n++;if(n.push)c.pushed++}if(cp)issue(m,cp,'配信')}
+    S.campaigns.push(c);log(S,ac.name,'配信',title,'',`${SEGS[seg]}${st?'・'+store(st).name:''} ${c.n}人`);LOC.a.cf=null;saveLoc();save();toast(`${c.n}人に配信しました（プッシュ ${c.pushed}人・アプリ内のみ ${c.n-c.pushed}人）`)}
+  if(f==='newcp'){const fd=new FormData(e.target);const id='C'+(S.coupons.length+1);S.coupons.push({id,title:String(fd.get('title')).trim(),desc:String(fd.get('desc')).trim(),days:+fd.get('days')||14,auto:''});log(S,acc().name,'クーポン作成',String(fd.get('title')),'','作成');save();toast('クーポンを作成しました。配信時に付けられます')}
   if(f==='addUser'){const fd=new FormData(e.target),em=String(fd.get('email')).trim().toLowerCase();if(S.accounts.some(x=>x.email===em)){toast('そのメールアドレスはすでに登録されています');return}
     S.accounts.push({email:em,name:String(fd.get('name')).trim(),role:fd.get('role'),store:fd.get('store'),pw:null,mfa:false,tel:'',fail:0,lock:0});log(S,acc().name,'利用者追加',em,'',ROLES[fd.get('role')]);save();toast('利用者を追加しました')}
   if(f==='prog'){const fd=new FormData(e.target),a=acc(),old=S.programs[S.programs.length-1];

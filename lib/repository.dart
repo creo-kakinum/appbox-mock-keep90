@@ -12,7 +12,7 @@ import 'models.dart';
 AppState? parseState(String raw) {
   try {
     final j = jsonDecode(raw) as Map<String, dynamic>;
-    if (j['v'] != 2) return null;
+    if (j['v'] != 4) return null;
     return AppState.fromJson(j);
   } catch (_) {
     return null;
@@ -39,7 +39,7 @@ abstract class StateRepository {
 }
 
 class LocalRepository implements StateRepository {
-  static const _key = 'keep90-state-v2';
+  static const _key = 'keep90-state-v4';
   static const _fbKey = 'keep90-feedback-v2';
   final _fb = StreamController<List<Map<String, dynamic>>>.broadcast();
 

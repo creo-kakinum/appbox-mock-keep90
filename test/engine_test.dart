@@ -91,6 +91,18 @@ void main() {
     expect(r90! > 0 && r90 <= 1, isTrue);
   });
 
+  test('追加機能：クーポン・クラス・配信対象・離脱リスク', () {
+    final s = seedState('standard');
+    final m = s.members.first;
+    expect(myCoupons(s, m).any((x) => x.cid == 'C1'), isTrue); // 入会特典
+    expect(issueCoupon(s, m, 'C1'), isNull); // 入会特典は1回だけ
+    expect(s.classes.length, 42);
+    expect(segmentMembers(s, 'all', '').every((x) => !isComparison(s, x)), isTrue);
+    final r = risk(s, m);
+    expect(r >= 3 && r <= 97, isTrue);
+    expect(badges(s, m).length, 9);
+  });
+
   test('状態はJSONで保存・復元できる（データ取得先の差し替えに必要）', () {
     final s = seedState('goal');
     final r = AppState.fromJson(Map<String, dynamic>.from(s.toJson()));
