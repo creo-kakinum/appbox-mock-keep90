@@ -409,7 +409,7 @@ class _Home extends StatelessWidget {
                   child: OutlinedButton(
                     style: OutlinedButton.styleFrom(minimumSize: const Size(0, 40), textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
                     onPressed: c.flexWeek,
-                    child: const Text('今週はペースを落とす'),
+                    child: const Text('ペースを落とす'),
                   ),
                 ),
               if (!m.flex.containsKey(wk) && goal > 1) const SizedBox(width: 8),
@@ -418,7 +418,7 @@ class _Home extends StatelessWidget {
                   style: OutlinedButton.styleFrom(minimumSize: const Size(0, 40), textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
                   onPressed: ticketsLeft(s, m) > 0 ? c.useTicket : null,
                   icon: const Icon(Icons.shield_outlined, size: 16),
-                  label: Text(ticketsLeft(s, m) > 0 ? 'おやすみチケット（残り1）' : '今月は使用済み'),
+                  label: Text(ticketsLeft(s, m) > 0 ? 'おやすみ券 残1' : '今月は使用済み'),
                 ),
               ),
             ]),
