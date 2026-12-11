@@ -1,0 +1,120 @@
+# モックを無料で配信する（REQ-GYM-022）
+#  - iPhone・PC：Web（PWA）を GitHub Pages に公開 → Safariで「ホーム画面に追加」
+#  - Android  ：APK を GitHub Releases（タグ mock-latest）に添付 → スマホでダウンロードしてインストール
+#  - 任意     ：Secrets を設定すると Firebase Hosting と Firebase App Distribution にも配信する
+#  ※ アプリは実際のサーバー・AI・SMSには接続しない「本物のように動くモック」。データは各端末に保存する
+name: mock-distribute
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: mock-distribute
+  cancel-in-progress: true
+
+env:
+  FB_PROJECT_ID: ${{ secrets.FB_PROJECT_ID }}
+  FB_ANDROID_APP_ID: ${{ secrets.FB_ANDROID_APP_ID }}
+  FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: プラットフォームのひな形を生成（lib/・web/manifest.json は上書きしない）
+        run: |
+          flutter create . --platforms=android,web --project-name keep90 --org jp.example.keep90
+          rm -f test/widget_test.dart
+          bash tool/patch_android.sh
+
+      - name: 依存取得・テスト
+        run: |
+          flutter pub get
+          flutter test
+
+      - name: ビルド設定
+        id: defs
+        run: echo "defines=--dart-define=APP_ENV=mock" >> "$GITHUB_OUTPUT"
+
+      - name: Web（PWA）をビルド（GitHub Pages 用）
+        run: flutter build web --release --base-href "/${GITHUB_REPOSITORY#*/}/" ${{ steps.defs.outputs.defines }}
+
+      - name: HTML版モックも同じサイトに置く（/html/）
+        run: mkdir -p build/web/html && cp html-mock/index.html build/web/html/index.html
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+
+      - name: Android APK をビルド
+        run: |
+          flutter build apk --release ${{ steps.defs.outputs.defines }}
+          cp build/app/outputs/flutter-apk/app-release.apk keep90-mock.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: keep90-mock-apk
+          path: keep90-mock.apk
+
+      - name: APK を Releases（mock-latest）に置く
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: mock-latest
+          name: KEEP90 モック（最新）
+          prerelease: true
+          body: |
+            架空データのみのモックです。Androidはこの keep90-mock.apk をスマホでダウンロードしてインストールしてください。
+            iPhoneは GitHub Pages のURLを Safari で開き「ホーム画面に追加」してください。
+          files: keep90-mock.apk
+
+      - name: Firebase Hosting 用に Web を再ビルド（ルート配信）
+        if: env.FIREBASE_SERVICE_ACCOUNT != ''
+        run: flutter build web --release --base-href "/" ${{ steps.defs.outputs.defines }}
+
+      - name: Firebase Hosting に公開
+        if: env.FIREBASE_SERVICE_ACCOUNT != ''
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          projectId: ${{ secrets.FB_PROJECT_ID }}
+          channelId: live
+
+      - name: Firebase App Distribution でテスターに配信
+        if: env.FIREBASE_SERVICE_ACCOUNT != '' && env.FB_ANDROID_APP_ID != ''
+        uses: wzieba/Firebase-Distribution-Github-Action@v1
+        with:
+          appId: ${{ secrets.FB_ANDROID_APP_ID }}
+          serviceCredentialsFileContent: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          groups: testers
+          releaseNotes: KEEP90 モック ${{ github.sha }}
+          file: keep90-mock.apk
+
+  pages:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

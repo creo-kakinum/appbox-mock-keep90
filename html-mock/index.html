@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KEEP90 動作モック（フィットネス90日定着支援）</title>
+<meta name="claude:search" content="フィットネスジムの入会後90日の定着を支援する会員アプリと管理Webアプリの動作モック。会員アプリで同意・通知許可・ログイン・入館QR・来店スタンプを操作し、管理Webでフォロー対象一覧・声かけ記録・プログラム設定・継続率レポートを確認できる。シナリオ操作パネルで日付の経過や入館を発生させ、要件の受け入れ条件を試せる。">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,700;112,800&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 出荷直前のアプリをそのまま触る感覚。説明は最小、操作が主役
+   IDEA: ジムの会員証とスタンプカード。来店が「押印」として積み上がる
+   PICTURE: 実寸のスマホ画面（会員アプリ）と管理Webが並び、操作パネルで世界を動かす
+   COLOUR/TYPE: 墨 #13171c・白・朱 #ff5a1f（スタンプの朱）。Zen Kaku Gothic New＋Archivo（数字）
+   LAYOUT: 広い画面は スマホ｜管理Web｜操作パネル の3列、狭い画面は上部タブで切替 */
+:root{color-scheme:light dark;--bg:light-dark(#eceef1,#0b0d10);--card:light-dark(#fff,#161a20);--ink:light-dark(#13171c,#eef1f4);--mut:light-dark(#5d6670,#9aa3ad);--line:light-dark(#dde1e6,#2a3038);--acc:#ff5a1f;--acc2:light-dark(#fff1ea,#3a1d12);--ok:light-dark(#0f7a4d,#4cd69a);--warn:light-dark(#b25b00,#ffb357);--soft:light-dark(#f5f6f8,#1d2229)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+.num{font-family:Archivo,"Zen Kaku Gothic New",sans-serif;font-stretch:112%;font-weight:800;font-variant-numeric:tabular-nums}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 14px;font-weight:700}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}button.dark{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:disabled{opacity:.45;cursor:not-allowed}
+input,select,textarea{font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--card);width:100%}
+label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.hdr{position:sticky;top:0;z-index:50}.mockbar .sm{display:none}
+.mockbar{background:#13171c;color:#fff;display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:8px max(2vw,12px);font-size:13px}
+.mockbar b{background:var(--acc);padding:2px 8px;border-radius:6px;letter-spacing:.02em}
+.mockbar .sp{flex:1}.mockbar .sync{opacity:.8}
+.tabs{display:none;gap:6px;padding:8px 12px;background:var(--card);border-bottom:1px solid var(--line)}
+.tabs button{flex:1;min-height:40px;font-size:14px}.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.stage{display:grid;grid-template-columns:420px minmax(0,1fr) 340px;gap:20px;padding:20px max(2vw,12px);align-items:start;max-width:1800px;margin:auto}
+@media(max-width:1400px){.stage{grid-template-columns:420px minmax(0,1fr)}.panelwrap{grid-column:1/-1}}
+@media(max-width:960px){.mockbar{gap:8px;font-size:12px}.mockbar .lg,.mockbar .sp{display:none}.mockbar .sm{display:inline}.mockbar .sync{display:none}.tabs{display:flex}body .paneh{display:none}body .phone{padding:0;border-radius:0;box-shadow:none;background:none;height:calc(100dvh - 130px);min-height:520px;max-width:none}body .scr{border-radius:18px;border:1px solid var(--line)}body .sbar{display:none}body .fbb{bottom:86px;right:10px;min-height:38px;font-size:13px;padding:0 12px}.stage{display:block;padding:12px}.stage>section{display:none}.stage>section.on{display:block}}
+.paneh{display:flex;align-items:baseline;gap:8px;margin:0 0 10px;font-size:13px;color:var(--mut)}.paneh h2{margin:0;font-size:17px;color:var(--ink)}
+</style>
+<header class="hdr"><div class="mockbar" role="status"><b>モック版</b><span class="lg">架空の模擬データのみ。実在の個人情報は入力しないでください</span><span class="sm">架空データのみ・実在の個人情報は入力禁止</span><span class="sp"></span><span class="sync" id="sync">ローカル保存</span><span>現在日 <span class="num" id="today"></span></span></div>
+<nav class="tabs" id="tabs"><button data-act="view" data-v="m" aria-pressed="true">会員アプリ</button><button data-act="view" data-v="a" aria-pressed="false">管理Web</button><button data-act="view" data-v="p" aria-pressed="false">操作パネル</button></nav></header>
+
+<main class="stage">
+<style>
+.phone{width:100%;max-width:400px;height:min(820px,calc(100vh - 110px));min-height:640px;margin:auto;border-radius:46px;background:#0c0e11;padding:11px;box-shadow:0 30px 60px -25px #0007,inset 0 0 0 2px #2c3138}
+.scr{position:relative;height:100%;border-radius:36px;overflow:hidden;background:var(--bg);display:flex;flex-direction:column}
+.sbar{display:flex;justify-content:space-between;padding:10px 26px 4px;font-size:12px;font-weight:700}
+.mstrip{background:var(--acc);color:#fff;font-size:11px;text-align:center;padding:2px}
+.mbody{flex:1;overflow-y:auto;padding:14px 16px 20px}
+.tbar{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--line);background:var(--card);padding-bottom:10px}
+.tbar button{border:0;border-radius:0;background:none;font-size:11px;font-weight:700;color:var(--mut);display:grid;place-items:center;gap:2px;padding:6px 0;position:relative}
+.tbar button[aria-current=true]{color:var(--acc)}.tbar svg{width:22px;height:22px}
+.badge{position:absolute;top:4px;right:calc(50% - 20px);background:var(--acc);color:#fff;border-radius:9px;font-size:10px;min-width:18px;height:18px;display:grid;place-items:center;padding:0 4px}
+.push{position:absolute;left:8px;right:8px;top:8px;z-index:9;background:light-dark(#fffffff2,#2a2f37f2);backdrop-filter:blur(8px);border-radius:18px;padding:10px 14px;box-shadow:0 10px 30px #0004;transform:translateY(-130%);visibility:hidden;transition:transform .35s,visibility .35s}
+.push.on{transform:none;visibility:visible}.push small{color:var(--mut)}
+.ov{position:absolute;inset:0;z-index:8;background:#0008;display:grid;place-items:center;padding:20px}
+.ovc{background:var(--card);border-radius:18px;padding:18px;width:100%;max-width:330px}
+.h1{font-size:24px;font-weight:900;line-height:1.2;margin:4px 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px}
+.mut{color:var(--mut);font-size:13px}
+.ring{display:flex;gap:14px;align-items:center}
+.wk{display:grid;grid-template-columns:repeat(13,1fr);gap:3px;margin-top:8px}.wk i{height:22px;border-radius:5px;background:var(--soft);border:1px solid var(--line)}.wk i.ok{background:var(--acc);border-color:var(--acc)}.wk i.now{outline:2px solid var(--ink)}
+.stamps{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:10px}
+.st{aspect-ratio:1;border-radius:50%;border:2px dashed var(--line);display:grid;place-items:center;font-size:11px;color:var(--mut)}
+.st.on{border:3px solid var(--acc);color:var(--acc);font-weight:900;transform:rotate(-12deg);background:var(--acc2)}
+.reward{background:linear-gradient(135deg,var(--acc),#ff9a3c);color:#fff;border:0}
+.qrbox{display:grid;place-items:center;gap:6px;padding:16px;background:#fff;border-radius:16px;color:#13171c}
+.list{display:grid;gap:8px}.nt{border-left:4px solid var(--acc);background:var(--card);border-radius:10px;padding:10px 12px}.nt.read{border-left-color:var(--line)}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.sw{appearance:none;width:52px;height:32px;min-height:0;border-radius:16px;background:var(--line);position:relative;border:0;padding:0;flex:none}.sw:checked{background:var(--acc)}.sw::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:left .2s}.sw:checked::after{left:23px}
+.btns{display:grid;gap:8px;margin-top:10px}
+.stampfx{position:absolute;inset:0;z-index:10;display:grid;place-items:center;pointer-events:none;background:#0006}
+.stampfx div{width:180px;height:180px;border-radius:50%;border:8px solid var(--acc);color:var(--acc);background:#fff;display:grid;place-items:center;text-align:center;font-weight:900;font-size:22px;animation:pon .6s cubic-bezier(.2,1.6,.4,1) both}
+.chat{display:flex;flex-direction:column;gap:8px}.bub{max-width:86%;padding:9px 12px;border-radius:16px;white-space:pre-wrap;font-size:14px;line-height:1.6}
+.bub.u{align-self:flex-end;background:var(--acc);color:#fff;border-bottom-right-radius:4px}.bub.a{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:4px}
+.dots i{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--mut);margin:0 2px;animation:dot 1s infinite}.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes dot{0%,80%,100%{opacity:.25}40%{opacity:1}}
+.cin{display:flex;gap:6px;padding:8px 10px;border-top:1px solid var(--line);background:var(--card)}.cin input{min-height:42px}.cin button{flex:none}
+.sugg{display:flex;gap:6px;flex-wrap:wrap}.sugg button{min-height:34px;font-size:12px;border-radius:999px;font-weight:500}
+.aichip{display:inline-flex;gap:4px;align-items:center;font-size:11px;color:var(--mut)}.aichip::before{content:"✦";color:var(--acc)}
+.ai{background:var(--soft);border-radius:14px;padding:12px;white-space:pre-wrap;font-size:14px;line-height:1.7}
+.caret::after{content:"▍";color:var(--acc);animation:dot 1s infinite}
+@keyframes pon{from{transform:scale(2.2) rotate(-30deg);opacity:0}to{transform:scale(1) rotate(-12deg);opacity:1}}
+</style>
+<section id="secM" class="on" aria-label="会員アプリ">
+<div class="paneh"><h2>会員アプリ</h2><span id="mSid"></span></div>
+<div class="phone"><div class="scr" id="mScr"><div class="sbar"><span class="num" id="clock">9:41</span><span>5G ▮▮▮</span></div><div class="mstrip">モック版 ─ 架空データ</div><div class="push" id="push"></div><div class="mbody" id="mBody"></div><div id="mTab"></div></div></div>
+</section>
+
+<style>
+.admin{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;min-height:640px;display:grid;grid-template-columns:210px minmax(0,1fr)}
+.anav{background:#13171c;color:#dfe3e8;padding:14px 10px;display:flex;flex-direction:column;gap:4px}
+.anav .brand{font-weight:900;font-size:18px;color:#fff;padding:4px 8px 12px}.anav .brand span{color:var(--acc)}
+.anav button{background:none;border:0;color:inherit;text-align:left;font-weight:500;min-height:42px}.anav button[aria-current=true]{background:#ffffff1a;color:#fff;font-weight:700}
+.anav .lock{opacity:.45}.anav .who{margin-top:auto;font-size:12px;opacity:.85;padding:8px}
+.amain{padding:20px clamp(14px,2vw,28px);overflow:auto}
+.amain h3{font-size:22px;margin:0 0 4px}
+@media(max-width:700px){.admin{grid-template-columns:1fr}.anav{flex-direction:row;overflow-x:auto;padding:8px}.anav .brand,.anav .who{display:none}.anav button{flex:none;font-size:13px}}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top;font-size:14px}th{font-size:12px;color:var(--mut);font-weight:700}
+td.r,th.r{text-align:right;white-space:nowrap}
+.scroll{overflow-x:auto}
+.fl{display:grid;gap:10px;margin-top:12px}
+.fi{border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 12px}
+.fi .rk{grid-row:span 3;width:44px;height:44px;border-radius:12px;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-size:18px}
+.fi.done{opacity:.6}.fi .acts{grid-column:2;display:flex;flex-wrap:wrap;gap:6px}
+.fi .acts button{min-height:40px;font-size:13px;padding:0 10px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.seg button{border:0;border-radius:0;min-height:40px}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.chip{display:inline-block;font-size:12px;border-radius:999px;padding:1px 9px;background:var(--soft);border:1px solid var(--line);white-space:nowrap}
+.chip.a{background:var(--acc2);border-color:var(--acc);color:var(--acc)}.chip.g{color:var(--ok);border-color:currentColor}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+.kpi{border:1px solid var(--line);border-radius:14px;padding:12px}.kpi .num{font-size:30px;line-height:1.1}.kpi small{color:var(--mut)}
+.bars{display:grid;gap:8px;margin:10px 0}.bar{display:grid;grid-template-columns:72px minmax(0,1fr) 64px;gap:8px;align-items:center;font-size:13px}.bar i{display:block;height:16px;border-radius:4px;background:var(--acc)}.bar i.c{background:var(--mut)}
+.deny{display:grid;place-items:center;text-align:center;min-height:400px;gap:6px}
+.login{max-width:380px;margin:40px auto}
+.code{font-size:34px;letter-spacing:.15em;background:var(--soft);border-radius:12px;padding:8px;text-align:center}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.goals{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:4px}.goals input{padding:4px;text-align:center}
+@media(max-width:600px){.goals{grid-template-columns:repeat(7,1fr)}}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;z-index:90;font-weight:700;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw}.toast.on{opacity:1}
+</style>
+<section id="secA" aria-label="管理Webアプリ">
+<div class="paneh"><h2>管理Webアプリ</h2><span id="aSid"></span></div>
+<div class="admin" id="admin"></div>
+</section>
+
+<style>
+.panelwrap .pn{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px}
+.pn h4{margin:14px 0 6px;font-size:14px;display:flex;justify-content:space-between}.pn h4:first-child{margin-top:0}
+.pn .g{display:grid;grid-template-columns:1fr 1fr;gap:6px}.pn button{min-height:40px;font-size:13px}
+.ev{font-size:12px;max-height:180px;overflow:auto;background:var(--soft);border-radius:10px;padding:8px}
+.ev div{padding:2px 0;border-bottom:1px dashed var(--line)}
+.sms{position:fixed;top:48px;right:16px;z-index:95;width:min(340px,calc(100vw - 24px));background:light-dark(#fffffff5,#2a2f37f5);backdrop-filter:blur(8px);border-radius:16px;padding:10px 14px;box-shadow:0 12px 32px #0005;cursor:pointer;transform:translateY(-160%);visibility:hidden;transition:transform .35s,visibility .35s;font-size:14px}.sms.on{transform:none;visibility:visible}.sms small{color:var(--mut)}
+.scanbox{position:relative;height:230px;margin:10px 0;border-radius:16px;background:radial-gradient(circle at 50% 45%,#3a3f47,#0b0d10);display:grid;place-items:center;overflow:hidden}.scanbox::after{content:"";position:absolute;width:190px;height:190px;border:3px solid #fff;border-radius:16px;box-shadow:0 0 0 999px #0006}.qrin{background:#fff;padding:6px;border-radius:8px;transform:rotate(-5deg);line-height:0}.scanline{position:absolute;left:calc(50% - 90px);width:180px;height:2px;background:var(--acc);box-shadow:0 0 12px var(--acc);z-index:2;animation:scan 1.2s ease-in-out infinite alternate}@keyframes scan{from{top:22%}to{top:76%}}
+.fbb{position:fixed;right:16px;bottom:16px;z-index:60;box-shadow:0 8px 24px #0004}
+.modal{position:fixed;inset:0;background:#000a;z-index:80;display:grid;place-items:center;padding:16px}
+.modal .box{background:var(--card);border-radius:18px;padding:18px;width:100%;max-width:460px;max-height:90vh;overflow:auto}
+</style>
+<section id="secP" class="panelwrap" aria-label="シナリオ操作パネル">
+<div class="paneh"><h2>シナリオ操作パネル</h2><span>SCR-P01（テスト用・本番ビルドには含めない）</span></div>
+<div class="pn" id="panel"></div>
+</section>
+</main>
+<button class="pri fbb" data-act="fbOpen">指摘・要望を送る</button>
+<div class="toast" id="toast"></div>
+<div class="sms" id="sms" data-act="sms" role="status"></div>
+<div id="modal"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" defer></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CLIENT=Math.random().toString(36).slice(2,9);
+const BASE=new Date(2027,0,11);
+const dt=d=>{const x=new Date(BASE);x.setDate(x.getDate()+d);return x};
+const fmt=d=>{const x=dt(d);return `${x.getMonth()+1}/${x.getDate()}(${'日月火水木金土'[x.getDay()]})`};
+const ymd=d=>{const x=dt(d);return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`};
+const nowS=()=>{const n=new Date();return `${n.getHours()}:${String(n.getMinutes()).padStart(2,'0')}`};
+const rng=seed=>()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const hash=s=>{let h=2166136261;for(const c of String(s)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0};
+const rid=n=>{const a=new Uint8Array(n);crypto.getRandomValues(a);return [...a].map(x=>'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'[x&31]).join('')};
+
+const SUR=['山田','佐々木','高橋','伊藤','渡辺','中村','小林','加藤','吉田','山口','松本','井上','木村','林','清水','山崎','森','池田','橋本','阿部','石川','前田','藤田','岡田','長谷川','村上','近藤','坂本','遠藤','青木','西村','福田','太田','三浦','藤井'];
+const GIV=['葵','蓮','結衣','湊','陽菜','大翔','さくら','悠真','美咲','颯太','凛','蒼','芽依','陽向','結菜','樹','心春','律','杏','奏太','莉子','朝陽','紬','新','遥','匠','彩','翔'];
+const ROLES={trainer:'トレーナー',manager:'店長',hq:'本部担当',admin:'システム管理者'};
+const PERM={follow:['trainer','manager'],checkin:['trainer','manager'],report:['manager','hq'],program:['hq'],cmp:['hq'],logs:['manager','hq','admin'],users:['admin']};
+const PAGES=[['follow','フォロー対象一覧','SCR-A03'],['checkin','入館受付','SCR-A10'],['report','継続率レポート','SCR-A06'],['program','プログラム設定','SCR-A05'],['cmp','比較対象の設定','SCR-A07'],['logs','操作ログ','SCR-A08'],['users','利用者・権限・連携','SCR-A09']];
+const NTYPES=[['lapse','来店のお誘い'],['program','プログラムのお知らせ'],['msg','トレーナーからのメッセージ'],['comeback','休会明けのご案内']];
+const TIPS=['まずは週2回、30分でOK。マシンの使い方はスタッフへ','有酸素10分＋ストレッチで体を慣らそう','筋肉痛は成長のサイン。軽めの日もカウントされます','同じ曜日・時間に通うと習慣になりやすい','記録を見返して1か月の変化を確認しよう','フリーウエイトに挑戦。フォームはトレーナーへ','忙しい週は15分だけでも来店を','体組成の変化より「続けた回数」を褒めよう','新しいクラスに1つ参加してみよう','後半戦。週の目標を1回上乗せしてみる？','仲間を作ると続く。スタッフに声をかけてみよう','90日まであと2週。ゴールが見えてきました','最終週。ここまで来たら習慣です'];
+const RESULTS=['話せた・来店予定','話せた・様子見','不在・会えず','退会の意向あり'];
+const SCEN={standard:'標準：入会3週目の会員',lapse:'来店途切れが多い店舗',goal:'90日達成の直前',pause:'休会からの復帰'};
+const CHECKS=[
+ ['同意・通知許可・ログインを行う','REQ-001〜003'],['会員証のQRが60秒ごとに変わる','REQ-005'],['受付でQRを読み取り、スタンプが付く','REQ-005・007・020'],['日付を進め、途切れ通知が届く（週2回まで）','REQ-008'],['通知設定をオフにすると届かない','REQ-010'],['AIコーチに相談する','生成AI'],
+ ['5回誤入力でロック、SMS確認コードでログイン','REQ-011'],['権限のない画面が開けない','REQ-012'],['フォロー対象に声かけを記録（3操作以内）','REQ-014・015'],['AIで文面を作りメッセージを送る','REQ-016'],['プログラム設定を変え、新規入会者から適用','REQ-017'],['継続率レポートで比較対象との差を見る','REQ-018・019'],
+ ['休会明け14日前に案内が届く','REQ-009'],['退会の翌日に利用停止になる','REQ-021'],['アカウント削除を申請する','REQ-004'],['規約改訂で再同意を求められる','REQ-001'],['指摘を送る（画面ID・端末・日時が付く）','REQ-025'],['シナリオで初期化する','REQ-026']];
+
+/* ---------- 初期データ ---------- */
+function newMember(id,name,store,join){return{id,name,store,join,status:'在籍',visits:[],notif:{lapse:true,program:true,msg:true,comeback:true},pw:null,tel:String(1000+hash(id)%9000)}}
+function seed(sc){
+  const r=rng(sc==='lapse'?7:42);
+  const S={v:3,rev:0,by:'',scenario:sc,today:0,termsVer:1,termsLog:{1:'初版'},cmpByMember:false,qrKey:rid(16),
+    stores:[{id:'S1',name:'渋谷店',cmp:false},{id:'S2',name:'池袋店',cmp:false},{id:'S3',name:'新宿店',cmp:true}],
+    programs:[{ver:1,from:-999,goals:Array(13).fill(2),need:10,gap:7,lapseText:'{name}さん、最近お会いできていません。10分だけでも体を動かしに来ませんか？',reward:'プロテインドリンク1杯無料',comebackText:'休会明けまであと14日。復帰月は会費500円引きでお待ちしています。'}],
+    templates:['{name}さん、こんにちは！最近いかがですか？ストレッチだけの来店も大歓迎です。','{name}さん、トレーナーの{staff}です。メニューを軽めに組み直したので、ご都合の良い日に声をかけてください。','{name}さん、今週の目標まであと少し！お待ちしています。'],
+    accounts:[
+      {email:'trainer@demo.jp',name:'佐藤 健',role:'trainer',store:'S1'},{email:'manager@demo.jp',name:'鈴木 真',role:'manager',store:'S1'},
+      {email:'trainer2@demo.jp',name:'小川 翼',role:'trainer',store:'S2'},{email:'hq@demo.jp',name:'田中 律子',role:'hq',store:''},{email:'admin@demo.jp',name:'高田 誠',role:'admin',store:''}].map((a,i)=>({...a,pw:null,mfa:a.email!=='trainer2@demo.jp',tel:`090-${String(1200+i*1111).slice(0,4)}-${String(5678+i*321).slice(-4)}`,fail:0,lock:0})),
+    members:[],follow:[],notices:[],logs:[],events:[],ifc:{in:0,mem:0,last:''},nid:1};
+  let k=0;
+  for(const st of ['S1','S2','S3'])for(let i=0;i<40;i++){
+    k++;const id='M'+String(k).padStart(3,'0');
+    const m=newMember(id,SUR[(k*7)%SUR.length]+' '+GIV[(k*5+3)%GIV.length],st,-Math.floor(2+r()*150));
+    const churn=r()<(st==='S3'?.42:.26);let retire=null;
+    if(churn){retire=m.join+Math.floor(10+r()*100);if(retire>=0)retire=null}
+    let gap=Math.floor(r()*11);if(sc==='lapse'&&r()<.6)gap=8+Math.floor(r()*14);
+    const end=retire!=null?retire-3-Math.floor(r()*12):-gap;
+    for(let d=m.join;d<=end;d++)if(r()<(d-m.join<30?.4:.27))m.visits.push(d);
+    if(retire==null&&-gap>=m.join&&!m.visits.includes(-gap))m.visits.push(-gap);
+    if(retire!=null){m.status='退会';m.retire=retire;m.stopped=true}
+    S.members.push(m);
+  }
+  const act=S.members.filter(m=>m.status==='在籍'&&m.store!=='S3');
+  act[5].status='休会';act[5].pauseEnd=22;act[17].status='休会';act[17].pauseEnd=31;
+  const m=S.members[0];Object.assign(m,{name:'山田 葵',status:'在籍',retire:null,stopped:false,pauseEnd:null});
+  if(sc==='standard'){m.join=-17;m.visits=[-17,-15,-13,-10,-8,-6]}
+  if(sc==='lapse'){m.join=-24;m.visits=[-24,-22,-19,-16,-9]}
+  if(sc==='goal'){m.join=-86;m.visits=[];for(let w=0;w<12;w++){m.visits.push(m.join+w*7+1);if(w%4!==3)m.visits.push(m.join+w*7+4)}m.visits.push(-2)}
+  if(sc==='pause'){m.join=-40;m.visits=[-40,-37,-33,-30,-26,-20];m.status='休会';m.pauseEnd=15}
+  S.members.forEach(x=>x.visits.sort((a,b)=>a-b));
+  log(S,'システム','初期化',`シナリオ「${SCEN[sc]}」`,'','');
+  return S;
+}
+function log(St,user,action,target,before,after){St.logs.unshift({t:new Date().toLocaleString('ja-JP'),day:St.today,user,action,target,before:String(before??''),after:String(after??'')});St.logs.length=Math.min(St.logs.length,250)}
+function ev(t){S.events.unshift(`${fmt(S.today)} ${t}`);S.events.length=Math.min(S.events.length,60)}
+
+let S,LOC;
+const LKEY='keep90-local-v3',SKEY='keep90-state-v3';
+function ld(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
+function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+S=ld(SKEY);if(!S||S.v!==3)S=seed('standard');
+LOC=Object.assign({view:'m',m:{tab:'home'},a:{page:'follow'},offline:false,chat:{},checks:{},fbDone:{}},ld(LKEY)||{});
+const saveLoc=()=>sv(LKEY,LOC);
+
+/* ---------- 共有・AI・ダウンロード ---------- */
+let db=null,saveT=null,AI=null,DL=null,FB=[];
+function save(){S.rev++;S.by=CLIENT;sv(SKEY,S);render()}
+function setSync(t){$('#sync').textContent=t}
+setTimeout(()=>setSync('この端末に保存'),0);
+
+/* AIの応答（モック）：状況に合わせた回答を、考える間と文字が流れる演出つきで表示する。実際のAIは呼び出さない */
+async function aiStream(prompt,fallback,onText,signal){
+  const full=fallback();await new Promise(res=>setTimeout(res,600+Math.random()*700));
+  let i=0;await new Promise(res=>{const t=setInterval(()=>{if(signal&&signal.aborted){clearInterval(t);res();return}i+=2;onText(full.slice(0,i));if(i>=full.length){clearInterval(t);res()}},28)});
+  return full;
+}
+
+/* ---------- 業務ロジック ---------- */
+const mem=id=>S.members.find(m=>m.id===id);
+const store=id=>S.stores.find(s=>s.id===id)||S.stores[0];
+const prog=m=>{let p=S.programs[0];for(const x of S.programs)if(x.from<=m.join)p=x;return p};
+const isCmp=m=>store(m.store).cmp||(S.cmpByMember&&parseInt(m.id.slice(1))%2===0);
+const lastVisit=m=>m.visits.length?m.visits[m.visits.length-1]:m.join;
+const given=m=>m.name.split(' ')[1]||m.name;
+function progState(m,day=S.today){
+  const p=prog(m),since=day-m.join,w=Math.min(12,Math.max(0,Math.floor(since/7)));
+  const wv=Array(13).fill(0);for(const v of new Set(m.visits)){const k=Math.floor((v-m.join)/7);if(k>=0&&k<13&&v<=day)wv[k]++}
+  const ok=wv.map((c,i)=>c>=p.goals[i]);const okN=ok.filter(Boolean).length;
+  return{p,since,w,wv,ok,okN,done:okN>=p.need,inProg:since<=90};
+}
+function pushN(m,type,title,body){
+  if(m.notif&&m.notif[type]===false){ev(`${m.name}：「${title}」は通知設定オフのため送信せず`);log(S,'システム','通知抑止',m.id,'',`${type}（会員の設定オフ）`);return null}
+  const n={id:S.nid++,mid:m.id,day:S.today,type,title,body,push:true,note:'',read:false};
+  if(S.notices.filter(x=>x.mid===m.id&&x.push&&x.day>S.today-7).length>=2){n.push=false;n.note='週2回の上限に達したため、プッシュ通知せずアプリ内に表示'}
+  S.notices.unshift(n);S.notices.length=Math.min(S.notices.length,400);
+  ev(`${m.name}へ「${title}」${n.push?'をプッシュ通知':'をアプリ内に表示（週2回上限）'}`);
+  return n;
+}
+function batch(){
+  for(const m of S.members){
+    if(m.deleted)continue;
+    if(m.status==='退会'&&!m.stopped&&S.today>=m.retire+1){m.stopped=true;ev(`${m.name}：退会のためアプリ利用を停止`);log(S,'システム','利用停止',m.id,'有効','停止')}
+    if(m.status==='削除申請'&&S.today>=m.delReq+1){const nm=m.name;m.deleted=true;m.name='（削除済み）';m.visits=[];m.pw=null;S.notices=S.notices.filter(n=>n.mid!==m.id);ev(`${nm}：個人データを削除し、登録メールアドレスへ完了を通知`);log(S,'システム','アカウント削除',m.id,'削除申請','削除完了・完了通知送信')}
+    if(m.status==='休会'&&m.pauseEnd-S.today===14)pushN(m,'comeback','休会明けのご案内',prog(m).comebackText);
+    if(m.status!=='在籍')continue;
+    const ps=progState(m),cmp=isCmp(m);
+    if(ps.inProg&&ps.since>0&&ps.since%7===0&&ps.since<91&&!cmp)pushN(m,'program',`第${ps.w+1}週がスタート`,`今週の目標は${ps.p.goals[ps.w]}回。${TIPS[ps.w]}`);
+    const gap=S.today-lastVisit(m);
+    if(gap>ps.p.gap){
+      const recent=S.notices.some(n=>n.mid===m.id&&n.type==='lapse'&&n.day>S.today-ps.p.gap);
+      if(cmp){if(gap===ps.p.gap+1)ev(`${m.name}：比較対象のため途切れ通知を送らず`)}
+      else if(!recent)pushN(m,'lapse','来店のお誘い',ps.p.lapseText.replaceAll('{name}',given(m)));
+    }
+  }
+}
+function advance(n){for(let i=0;i<n;i++){S.today++;batch()}log(S,'クレオ（操作パネル）','日付を進める',`+${n}日`,fmt(S.today-n),fmt(S.today));save()}
+function visit(mid,how,by){
+  const m=mem(mid);if(!m||m.deleted)return{ok:false,msg:'会員が見つかりません'};
+  if(m.stopped||m.status==='退会')return{ok:false,msg:`${m.name}さんは退会済みです`};
+  if(m.status!=='在籍')return{ok:false,msg:`${m.name}さんは${m.status}中です`};
+  const dup=m.visits.includes(S.today);
+  if(!dup)m.visits.push(S.today);
+  S.ifc.in++;S.ifc.last=new Date().toLocaleTimeString('ja-JP');
+  const ps=progState(m);
+  ev(`${m.name} が入館（${how}）${dup?'（本日2回目）':'→ 来店記録・スタンプ付与'}`);
+  if(ps.done&&!dup)ev(`${m.name}：90日目標を達成、特典を表示`);
+  log(S,by||(how==='入退館ゲート'?'IF-01 入退館システム':'入館受付'),'来店記録',m.id,'',`${fmt(S.today)}（${how}）`);
+  save();
+  return{ok:true,m,dup,ps};
+}
+function followList(acc){
+  const out=[];
+  for(const m of S.members){
+    if(m.status!=='在籍'||m.deleted||isCmp(m))continue;
+    if(acc&&acc.store&&m.store!==acc.store)continue;
+    const ps=progState(m),gap=S.today-lastVisit(m);
+    if(gap<=ps.p.gap)continue;
+    const score=gap+(ps.since<=30?10:ps.since<=60?6:ps.since<=90?3:0);
+    const f=S.follow.filter(x=>x.mid===m.id&&x.day>lastVisit(m)).pop();
+    out.push({m,gap,since:ps.since,score,f});
+  }
+  return out.sort((a,b)=>(!!a.f-!!b.f)||b.score-a.score);
+}
+function cohorts(acc){
+  const rows={};
+  for(const m of S.members){
+    if(acc&&acc.store&&m.store!==acc.store&&!store(m.store).cmp)continue;
+    const x=dt(m.join),key=`${m.store}|${x.getFullYear()}年${x.getMonth()+1}月`,ord=x.getFullYear()*12+x.getMonth();
+    const r=rows[key]||(rows[key]={s:store(m.store),mo:`${x.getFullYear()}年${x.getMonth()+1}月`,ord,n:0,e:{30:0,60:0,90:0},k:{30:0,60:0,90:0}});
+    r.n++;
+    for(const N of [30,60,90])if(S.today-m.join>=N){r.e[N]++;const gone=m.retire!=null&&m.retire<m.join+N;if(!gone)r.k[N]++}
+  }
+  return Object.values(rows).sort((a,b)=>a.s.id.localeCompare(b.s.id)||a.ord-b.ord);
+}
+const rate=(rows,N)=>{const e=rows.reduce((s,r)=>s+r.e[N],0);return e?rows.reduce((s,r)=>s+r.k[N],0)/e:null};
+
+/* 入館QR：会員ID・時刻・署名を含む。60秒ごとに変わり、古いものは受付で弾く */
+const qrSlot=()=>Math.floor(Date.now()/60000);
+const qrToken=(mid,slot)=>`K90:${mid}:${slot}:${hash(`${mid}:${slot}:${S.qrKey}`).toString(36)}`;
+function checkToken(t){
+  const p=String(t).trim().split(':');if(p.length!==4||p[0]!=='K90')return{ok:false,msg:'KEEP90の入館QRではありません'};
+  const [,mid,slot,sig]=p;if(hash(`${mid}:${slot}:${S.qrKey}`).toString(36)!==sig)return{ok:false,msg:'QRの内容が正しくありません'};
+  const age=qrSlot()-Number(slot);if(age>2||age<-1)return{ok:false,msg:'QRの有効期限が切れています。会員証を開き直してもらってください'};
+  return{ok:true,mid};
+}
+function qrSVG(text,size=210){
+  if(!window.qrcode)return '<div class="mut" style="height:210px;display:grid;place-items:center">読み込み中…</div>';
+  const q=qrcode(0,'M');q.addData(text);q.make();const n=q.getModuleCount();let p='';
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))p+=`M${x} ${y}h1v1h-1z`;
+  return `<svg viewBox="-3 -3 ${n+6} ${n+6}" width="${size}" height="${size}" shape-rendering="crispEdges" role="img" aria-label="入館用QRコード"><rect x="-3" y="-3" width="${n+6}" height="${n+6}" fill="#fff"/><path d="${p}" fill="#13171c"/></svg>`;
+}
+const online=()=>!LOC.offline&&navigator.onLine!==false;
+
+/* ---------- 会員アプリ ---------- */
+const ICON={home:'<path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z"/>',card:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h4M7 14h7"/>',coach:'<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',bell:'<path d="M6 16V11a6 6 0 0112 0v5l2 2H4zM10 20h4"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>'};
+const ic=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${ICON[k]}</svg>`;
+let mSid='',aSid='',qrTimer=null,pushT=0,coachBusy=false;
+function renderMember(){
+  const L=LOC.m,b=$('#mBody'),t=$('#mTab');let h='',sid='';t.innerHTML='';
+  if(!L.consentVer||L.consentVer<S.termsVer){
+    sid='SCR-M01';const re=L.consentVer&&L.consentVer<S.termsVer;
+    h=`<div class="h1">${re?'利用規約が改訂されました':'ようこそ KEEP90 へ'}</div>
+    ${re?`<div class="card" style="border-color:var(--acc)"><b>改訂内容（第${S.termsVer}版）</b><p class="mut">${esc(S.termsLog[S.termsVer]||'')}</p></div>`:'<p class="mut">入会後90日の「続ける」を、来店目標と通知でサポートするアプリです。</p>'}
+    <div class="card" style="max-height:220px;overflow:auto;font-size:13px"><b>利用規約（第${S.termsVer}版）</b><p>本アプリは来店記録をもとに来店目標の達成状況を表示し、来店が途切れた際に通知を送ります。通知は週2回までです。店舗スタッフは声かけに必要な範囲で来店状況を閲覧します。</p><b>プライバシーポリシー</b><p>取得する情報：会員番号・入会日・所属店舗・来店日時。AIコーチなどの生成AIには、お名前など個人を特定できる情報を送りません。アカウントはアプリ内から削除を申請でき、30日以内に削除します。</p></div>
+    <label style="display:flex;gap:10px;align-items:center;color:var(--ink);font-size:15px"><input type="checkbox" id="agree" style="width:24px;min-height:24px"> 利用規約とプライバシーポリシーに同意する</label>
+    <div class="btns"><button class="pri" data-act="consent">同意して${re?'続ける':'はじめる'}</button></div>`;
+  }else if(!L.permAsked){
+    sid='SCR-M02';
+    h=`<div class="h1">通知で90日を伴走します</div><div class="card"><p>通知は次の用途にだけ使います。</p><ul class="mut" style="padding-left:18px"><li>来店が途切れたときのお誘い</li><li>週の目標のお知らせ</li><li>担当トレーナーからのメッセージ</li></ul><p class="mut">送るのは<b>週2回まで</b>。種類ごとに設定でオフにできます。</p></div>
+    <div class="btns"><button class="pri" data-act="permAsk">通知を受け取る</button><button data-act="perm" data-v="denied">あとで</button></div>
+    ${L.osDlg?`<div class="ov"><div class="ovc" style="text-align:center"><b>“KEEP90”は通知を送信します。よろしいですか？</b><p class="mut">通知方法には、テキスト、サウンド、アイコンバッジが利用される可能性があります。</p><div class="g2" style="grid-template-columns:1fr 1fr;gap:8px"><button data-act="perm" data-v="denied">許可しない</button><button class="pri" data-act="perm" data-v="granted">許可</button></div></div></div>`:''}`;
+  }else if(!L.login){
+    sid='SCR-M03';
+    h=`<div class="h1">ログイン</div><p class="mut">入会時にお渡しした会員番号でログインしてください。</p><form data-form="mlogin"><label for="mid">会員番号</label><input id="mid" autocomplete="username" value="M001" required><label for="mpw">パスワード</label><input id="mpw" type="password" autocomplete="current-password" value="0000" required><p id="mErr" style="color:var(--acc)">${esc(L.err||'')}</p><div class="btns"><button class="pri">ログイン</button></div></form>`;
+  }else{
+    const m=mem(L.login);
+    if(!m||m.deleted){sid='SCR-M09';h=`<div class="h1">アカウントは削除されました</div><p class="mut">個人データの削除が完了しました。ご利用ありがとうございました。</p><div class="btns"><button data-act="mlogout">ログイン画面へ</button></div>`}
+    else if(m.status==='削除申請'){sid='SCR-M09';h=`<div class="h1">削除を受け付けました</div><p class="mut">30日以内に個人データを削除し、登録メールアドレスに完了をお知らせします。</p>`}
+    else if(m.stopped){sid='SCR-M09';h=`<div class="h1">ご利用は終了しました</div><p class="mut">退会手続きが完了したため、アプリの利用を停止しました。ご利用ありがとうございました。</p><div class="btns"><button data-act="mlogout">ログアウト</button></div>`}
+    else{
+      const my=S.notices.filter(n=>n.mid===m.id),un=my.filter(n=>!n.read).length;
+      t.innerHTML=`<nav class="tbar">${[['home','ホーム'],['card','会員証'],['coach','コーチ'],['bell','お知らせ'],['gear','設定']].map(([k,l])=>`<button data-act="mtab" data-v="${k}" aria-current="${L.tab===k}">${ic(k)}${l}${k==='bell'&&un?`<span class="badge">${un}</span>`:''}</button>`).join('')}</nav>`;
+      const V={home:()=>{sid=m.status==='休会'?'SCR-M08':'SCR-M04';return homeView(m)},card:()=>{sid='SCR-M05';return cardView(m)},coach:()=>{sid='SCR-M10';return coachView(m)},bell:()=>{sid='SCR-M06';return bellView(m,my)},gear:()=>{sid='SCR-M07';return gearView(m)}};
+      if(!V[L.tab])L.tab='home';h=V[L.tab]();
+      const nw=my.filter(n=>n.push&&n.id>(L.seenN||0));
+      if(my.length&&Math.max(...my.map(n=>n.id))>(L.seenN||0)){L.seenN=Math.max(...my.map(n=>n.id));saveLoc()}
+      if(nw.length&&L.perm==='granted'&&online())showPush(nw[0]);
+      const vc=m.visits.length;
+      if(L.seenV!=null&&vc>L.seenV&&m.visits.includes(S.today))setTimeout(()=>stampFx(progState(m)),50);
+      if(L.seenV!==vc){L.seenV=vc;saveLoc()}
+    }
+  }
+  if(!online())h=`<div class="card" style="background:var(--soft);padding:8px 12px">オフラインです。会員証のQRは直近のものを表示できます</div>`+h;
+  const keepScroll=b.scrollTop;b.innerHTML=h;if(sid===mSid)b.scrollTop=keepScroll;
+  mSid=sid;$('#mSid').textContent=sid;
+  clearInterval(qrTimer);if(sid==='SCR-M05'){qrTimer=setInterval(tickQR,1000);tickQR()}
+  if(sid==='SCR-M10'){const c=$('#chatBox');if(c)c.scrollTop=c.scrollHeight}
+}
+function homeView(m){
+  const ps=progState(m),wk=ps.w,goal=ps.p.goals[wk],cnt=ps.wv[wk],ws=m.join+wk*7;
+  const days=[...Array(7)].map((_,i)=>{const d=ws+i,on=m.visits.includes(d);return `<div class="st ${on?'on':''}" title="${fmt(d)}">${on?'来店':fmt(d).replace(/\(.\)/,'')}</div>`}).join('');
+  const pct=Math.min(1,ps.since/90),C=2*Math.PI*34;let h='';
+  if(m.status==='休会')h+=`<div class="card reward"><b>休会中です（${fmt(m.pauseEnd)}まで）</b><p style="margin:6px 0">${esc(ps.p.comebackText)}</p><button data-act="comeback" style="background:#fff;color:#13171c;border:0">復帰を申し込む</button></div>`;
+  if(m.comebackReq)h+=`<div class="card"><b>復帰のお申し込みを受け付けました</b><p class="mut">店舗で手続きが完了するとプログラムを再開します。</p></div>`;
+  h+=`<div class="mut">${esc(m.name)} さん・${esc(store(m.store).name)}</div>
+  <div class="card ring"><svg width="84" height="84" viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="34" fill="none" stroke="var(--soft)" stroke-width="9"/><circle cx="42" cy="42" r="34" fill="none" stroke="var(--acc)" stroke-width="9" stroke-linecap="round" stroke-dasharray="${C*pct} ${C}" transform="rotate(-90 42 42)"/><text x="42" y="47" text-anchor="middle" font-size="18" font-weight="800" fill="currentColor" font-family="Archivo">${Math.min(90,ps.since)}</text></svg>
+  <div><div class="mut">90日プログラム</div><div style="font-weight:900;font-size:19px">${ps.inProg?`DAY ${ps.since} / 90`:'プログラム完了'}</div><div class="mut">達成 <b class="num" style="color:var(--ink)">${ps.okN}</b> 週 ／ 目標 ${ps.p.need} 週</div></div></div>`;
+  if(ps.done)h+=`<div class="card reward"><div style="font-size:12px">90日目標 達成！</div><div style="font-size:20px;font-weight:900">${esc(ps.p.reward)}</div><div style="font-size:12px">受付でこの画面を見せてください</div></div>`;
+  if(ps.inProg)h+=`<div class="card"><div class="row"><b>第${wk+1}週の目標</b><span class="chip ${cnt>=goal?'g':'a'}">${cnt>=goal?'達成':`あと${goal-cnt}回`}</span></div><div style="font-size:30px" class="num">${cnt}<small style="font-size:16px"> / ${goal} 回</small></div><div class="stamps">${days}</div><p class="mut" style="margin:10px 0 0">💡 ${esc(TIPS[wk])}</p></div>`;
+  h+=`<div class="card"><b>13週の歩み</b><div class="wk">${ps.ok.map((o,i)=>`<i class="${o?'ok':''} ${i===wk&&ps.inProg?'now':''}" title="第${i+1}週 ${ps.wv[i]}回"></i>`).join('')}</div><div class="mut" style="margin-top:6px">塗りつぶし＝週の目標達成</div></div>
+  <div class="card"><div class="row"><b>最終来店</b><span>${fmt(lastVisit(m))}（${S.today-lastVisit(m)}日前）</span></div></div>
+  <button style="width:100%" data-act="mtab" data-v="coach">AIコーチに相談する</button>`;
+  return h;
+}
+function cardView(m){
+  return `<div class="h1">会員証</div><div class="card" style="background:#13171c;color:#fff;border:0"><div style="font-weight:900;font-size:18px">KEEP<span style="color:var(--acc)">90</span> MEMBER</div><div class="num" style="font-size:22px;margin-top:10px">${m.id}</div><div>${esc(m.name)}</div><div style="opacity:.7;font-size:12px">${esc(store(m.store).name)}・入会 ${fmt(m.join)}</div></div>
+  <div class="qrbox" id="qr"></div><p class="mut" id="qrNote" style="text-align:center"></p><p class="mut" style="text-align:center">入館時に受付でこのQRを読み取ってもらってください</p>`;
+}
+function tickQR(){
+  const m=mem(LOC.m.login);if(!m||!$('#qr'))return;
+  const left=60-Math.floor(Date.now()/1000)%60;let key;
+  if(!online()){key=LOC.m.lastQR||qrToken(m.id,qrSlot())}else{key=qrToken(m.id,qrSlot());if(LOC.m.lastQR!==key){LOC.m.lastQR=key;saveLoc()}}
+  if($('#qr').dataset.k!==key||!$('#qr svg')){$('#qr').dataset.k=key;$('#qr').innerHTML=qrSVG(key)}
+  $('#qrNote').textContent=online()?`あと ${left} 秒で更新されます`:'オフラインのため直近のQRを表示しています';
+}
+function coachCtx(m){const ps=progState(m);return{since:ps.since,week:ps.w+1,cnt:ps.wv[ps.w],goal:ps.p.goals[ps.w],okN:ps.okN,need:ps.p.need,gap:S.today-lastVisit(m),done:ps.done}}
+function coachView(m){
+  const chat=LOC.chat[m.id]||[];
+  const sug=['忙しくて行けない時は？','初心者向けのメニューを教えて','筋肉痛がつらい','今週の目標を達成するには？'];
+  return `<div class="row"><div class="h1" style="margin:0">AIコーチ</div><span class="aichip">AIが回答します</span></div>
+  <p class="mut">来店状況をふまえてアドバイスします。お名前などの個人情報はAIに送りません。</p>
+  <div class="chat" id="chatBox"><div class="bub a">こんにちは！KEEP90のAIコーチです。トレーニングや通い方の悩みを気軽に聞いてください。</div>${chat.map(c=>`<div class="bub ${c.r==='u'?'u':'a'}">${esc(c.t)}</div>`).join('')}<div class="bub a" id="coachLive" style="display:none"></div></div>
+  ${chat.length?'':`<div class="sugg" style="margin-top:10px">${sug.map(s=>`<button data-act="coachSug" data-v="${esc(s)}">${esc(s)}</button>`).join('')}</div>`}
+  <form data-form="coach" class="row" style="margin-top:12px"><input id="coachIn" placeholder="メッセージを入力" autocomplete="off" ${coachBusy?'disabled':''}><button class="pri" style="flex:none;white-space:nowrap" ${coachBusy?'disabled':''}>送信</button></form>
+  ${chat.length?'<div class="btns"><button data-act="coachClear">会話をリセット</button></div>':''}`;
+}
+function coachFallback(q,c){
+  const s=`今は入会${c.since}日目、第${c.week}週で今週は${c.cnt}/${c.goal}回です。`;
+  if(/忙|時間|仕事|行けな/.test(q))return `忙しい時期こそ「短く来る」がコツです。${s}\n\n・15分だけ、ストレッチと有酸素だけでも1回にカウントされます\n・通勤の前後など、決まった時間に組み込むと続きやすいです\n・どうしても難しい週は、自宅でスクワット20回だけでもOK\n\n無理のない範囲で、次に行けそうな日を1つ決めてみませんか？`;
+  if(/痛|筋肉痛|疲/.test(q))return `筋肉痛は体が慣れてきているサインです。\n\n・強い痛みがある部位は休ませ、別の部位や軽い有酸素にしましょう\n・お風呂やストレッチで血流をよくすると回復が早まります\n・関節の痛みや腫れがある場合は無理をせず、スタッフや医療機関に相談してください\n\n軽めの日でも来店はスタンプになります。${c.gap>4?'少し間が空いているので、軽めの内容で来てみましょう。':''}`;
+  if(/メニュー|何を|初心者|やり方/.test(q))return `${s}\n第${c.week}週のおすすめメニューです（約40分）。\n\n1. ウォームアップ：バイク 10分\n2. マシン：レッグプレス・チェストプレス・ラットプルダウン 各10回×2セット\n3. 体幹：プランク 30秒×2\n4. ストレッチ 5分\n\n重さは「あと3回できる」くらいが目安です。マシンの使い方はスタッフに気軽に聞いてください。`;
+  if(/目標|達成|あと/.test(q)){const r=Math.max(0,c.goal-c.cnt);return r?`今週の目標まであと${r}回です。${s}\n\n予定表に来店する日を先に入れてしまうのがおすすめです。90日目標は13週中${c.need}週の達成で、今は${c.okN}週達成しています。一緒にがんばりましょう！`:`今週の目標はもう達成しています！すばらしいです。\n\n13週中${c.okN}週を達成済みで、90日目標（${c.need}週）まであと${Math.max(0,c.need-c.okN)}週です。この調子で、来週も同じ曜日に来てみましょう。`}
+  if(/やめ|続かな|モチベ|飽き/.test(q))return `そう感じる時期は誰にでもあります。${s}\n\n・目標を「週1回」に下げて、途切れさせないことを優先しましょう\n・新しいクラスやマシンを1つ試すと気分が変わります\n・担当トレーナーにメニューの組み直しを頼むこともできます\n\nここまで${c.since}日続けてきたこと自体が立派です。`;
+  return `ご相談ありがとうございます。${s}\n\n無理のないペースで続けることがいちばん大切です。具体的に「時間」「メニュー」「体の痛み」「やる気」など、気になっていることを教えてもらえれば、もう少し詳しくアドバイスします。`;
+}
+async function coachAsk(q){
+  const m=mem(LOC.m.login);if(!m||coachBusy||!q.trim())return;
+  const chat=LOC.chat[m.id]=(LOC.chat[m.id]||[]);chat.push({r:'u',t:q.trim()});saveLoc();coachBusy=true;renderMember();
+  const live=$('#coachLive');if(live){live.style.display='';live.innerHTML='<span class="dots"><i></i><i></i><i></i></span>'}
+  const c=coachCtx(m);
+  const hist=chat.slice(-8).map(x=>`${x.r==='u'?'会員':'コーチ'}：${x.t}`).join('\n');
+  const prompt=`あなたはフィットネスジム「KEEP90」の会員アプリのAIコーチです。入会後90日の定着を支援します。日本語で、やさしく前向きに、220字以内で答えてください。医療的な診断はせず、痛みが強い場合はスタッフや医療機関への相談をすすめてください。個人名は使わないでください。見出しは使わず、必要なら短い箇条書きにしてください。\n\n会員の状況：入会${c.since}日目、第${c.week}週。今週の来店${c.cnt}回／目標${c.goal}回。13週のうち${c.okN}週で週目標を達成（90日達成の条件は${c.need}週）。最終来店から${c.gap}日。\n\nこれまでの会話：\n${hist}\n\nコーチとして最後の会員の発言に答えてください。`;
+  let out='';
+  try{out=await aiStream(prompt,()=>coachFallback(q,c),tx=>{out=tx;const l=$('#coachLive');if(l){l.textContent=tx;l.classList.add('caret');const b=$('#chatBox');if(b)b.scrollTop=b.scrollHeight}})}catch(e){out='すみません、うまく回答できませんでした。もう一度お試しください。'}
+  chat.push({r:'a',t:out.trim()});LOC.chat[m.id]=chat.slice(-30);saveLoc();coachBusy=false;renderMember();
+  const inp=$('#coachIn');if(inp)inp.focus();
+}
+function bellView(m,my){
+  return `<div class="h1">お知らせ</div>${LOC.m.perm!=='granted'?'<div class="card mut">通知はオフです。届いた内容はここで確認できます。<div class="btns"><button data-act="permOn">通知をオンにする</button></div></div>':''}
+  <div class="list">${my.length?my.map(n=>`<div class="nt ${n.read?'read':''}"><div class="row"><b>${esc(n.title)}</b><small class="mut">${fmt(n.day)}</small></div><div>${esc(n.body)}</div></div>`).join(''):'<p class="mut">まだお知らせはありません。</p>'}</div>
+  ${my.some(n=>!n.read)?'<div class="btns"><button data-act="readAll">すべて既読にする</button></div>':''}`;
+}
+function gearView(m){
+  const L=LOC.m;
+  return `<div class="h1">設定</div><div class="card"><b>通知の種類</b>${NTYPES.map(([k,l])=>`<div class="row" style="margin-top:10px"><span>${l}</span><input type="checkbox" class="sw" data-act="ntog" data-v="${k}" ${m.notif[k]!==false?'checked':''} aria-label="${l}"></div>`).join('')}</div>
+  <div class="card"><div class="row"><span>通知の許可</span><b>${L.perm==='granted'?'オン':'オフ'}</b></div><div class="btns"><button data-act="${L.perm==='granted'?'permOff':'permOn'}">${L.perm==='granted'?'通知をオフにする':'通知をオンにする'}</button></div></div>
+  <form class="card" data-form="mpw"><b>パスワードの変更</b><label for="pw1">現在のパスワード</label><input id="pw1" type="password" autocomplete="current-password" required><label for="pw2">新しいパスワード（4文字以上）</label><input id="pw2" type="password" autocomplete="new-password" minlength="4" required><p id="pwErr" style="color:var(--acc);margin:6px 0 0"></p><div class="btns"><button>変更する</button></div></form>
+  <div class="card"><div class="row"><span>利用規約・プライバシーポリシー</span><span class="mut">第${L.consentVer}版に同意済み</span></div></div>
+  <div class="btns"><button data-act="mlogout">ログアウト</button><button data-act="delAsk" style="color:var(--acc)">アカウントを削除</button></div>
+  ${L.delDlg?`<div class="ov"><div class="ovc"><b>アカウントを削除しますか？</b><p class="mut">来店記録・スタンプ・お知らせを含む個人データを30日以内に削除し、完了をお知らせします。会費の契約は店舗での手続きが必要です。</p><div class="g2" style="grid-template-columns:1fr 1fr;gap:8px"><button data-act="delNo">やめる</button><button class="pri" data-act="delYes">削除を申請</button></div></div></div>`:''}`;
+}
+function showPush(n){
+  const p=$('#push');p.innerHTML=`<div class="row"><b>KEEP90</b><small>今</small></div><div><b>${esc(n.title)}</b></div><div style="font-size:13px">${esc(n.body)}</div>`;p.classList.add('on');clearTimeout(pushT);pushT=setTimeout(()=>p.classList.remove('on'),4500);
+}
+function stampFx(ps){const d=document.createElement('div');d.className='stampfx';d.innerHTML=`<div>来店<br>スタンプ<br><small style="font-size:13px">今週 ${ps.wv[ps.w]}/${ps.p.goals[ps.w]}</small></div>`;$('#mScr').appendChild(d);setTimeout(()=>d.remove(),1400)}
+function askNotif(){LOC.m.osDlg=true;renderMember()}
+function setPerm(v){const L=LOC.m;L.perm=v;L.permAsked=true;L.osDlg=false;saveLoc();toast(v==='granted'?'通知をオンにしました':'通知はオフです。お知らせ一覧で確認できます');render()}
+
+/* ---------- 管理Web ---------- */
+const acc=()=>S.accounts.find(a=>a.email===LOC.a.user);
+const maskTel=t=>String(t||'').replace(/^(\d{3})-?\d{4}-?(\d{4})$/,'$1-****-$2');
+let smsT=0;
+function sendCode(tel){const A=LOC.a;A.code=String(Math.floor(100000+Math.random()*900000));A.codeAt=Date.now();A.tel=tel||A.tel;saveLoc();
+  setTimeout(()=>{const e=$('#sms');e.innerHTML=`<div class="row"><b>メッセージ</b><small>今</small></div><div><b>KEEP90</b></div><div>【KEEP90】確認コードは <b class="num">${A.code}</b> です。10分間有効です。</div><small>タップしてコードを入力</small>`;e.classList.add('on');clearTimeout(smsT);smsT=setTimeout(()=>e.classList.remove('on'),12000)},900);}
+function scanOpen(){
+  const me=mem(LOC.m.login),auto=me&&me.status==='在籍'&&!me.stopped?me.id:null;
+  const act=S.members.filter(m=>m.status==='在籍'&&!m.deleted&&(!acc().store||m.store===acc().store));
+  modal(`<b>QRを読み取る</b><div class="scanbox" id="scanbox">${auto?`<div class="qrin">${qrSVG(qrToken(auto,qrSlot()),140)}</div>`:''}<i class="scanline"></i></div><p class="mut" id="scanMsg">${auto?'会員証のQRを読み取っています…':'会員証のQRを枠に合わせてください'}</p>${auto?'':`<label for="scanSel">かざす会員証</label><select id="scanSel">${act.map(m=>`<option value="${m.id}">${m.id} ${esc(m.name)}</option>`).join('')}</select><div class="btns"><button class="pri" data-act="scanGo">かざす</button></div>`}<div class="btns"><button data-act="mclose">キャンセル</button></div>`);
+  if(auto)setTimeout(()=>scanDone(auto),1500);
+}
+function scanDone(mid){
+  if(!$('#scanbox'))return;
+  const c=checkToken(qrToken(mid,qrSlot()));
+  const r=c.ok?visit(c.mid,'入館QR',acc().name):c;
+  lastCheck=r.ok?{ok:true,dup:r.dup,msg:`${r.m.name}さん（${r.m.id}）${r.ps.inProg?`今週${r.ps.wv[r.ps.w]}回目`:'本日の来店を記録しました'}${r.ps.done?'・90日目標達成！特典をお渡しください':''}`}:{ok:false,msg:r.msg};
+  modal('');renderAdmin();
+}
+function renderAdmin(){
+  const A=LOC.a,a=acc(),el=$('#admin');let h='',sid='';
+  if(!a||!A.mfaOk){
+    el.style.gridTemplateColumns='1fr';
+    if(!a){sid='SCR-A01';h=`<div class="amain"><form class="login" data-form="alogin"><div style="font-weight:900;font-size:22px">KEEP<span style="color:var(--acc)">90</span> 管理</div><p class="mut">店舗・本部向け</p><label for="aem">メールアドレス</label><input id="aem" type="email" autocomplete="username" value="${esc(A.lastEmail||'trainer@demo.jp')}" required><label for="apw">パスワード</label><input id="apw" type="password" autocomplete="current-password" value="demo1234" required><p style="color:var(--acc)" id="aErr">${esc(A.err||'')}</p><button class="pri" style="width:100%">ログイン</button></form></div>`}
+    else if(!a.mfa){sid='SCR-A02';
+      h=`<div class="amain"><div class="login"><h3>多要素認証の設定</h3><p>業務画面を使うには、確認コードを受け取る携帯電話番号の登録が必要です。</p>${A.code?`<form data-form="mfaset"><p class="mut">${esc(A.tel)} に確認コードを送信しました。</p><label for="mc">確認コード（6桁）</label><input id="mc" inputmode="numeric" maxlength="6" autocomplete="one-time-code"><p style="color:var(--acc)">${esc(A.err||'')}</p><button class="pri" style="width:100%">登録を完了</button></form><div class="btns"><button data-act="mfaResend">コードを再送信</button></div>`:`<form data-form="mfatel"><label for="mtel">携帯電話番号</label><input id="mtel" inputmode="tel" value="090-1234-5678"><p style="color:var(--acc)">${esc(A.err||'')}</p><button class="pri" style="width:100%">確認コードを送信</button></form>`}<div class="btns"><button data-act="alogout">ログイン画面に戻る</button></div></div></div>`}
+    else{sid='SCR-A02';h=`<div class="amain"><div class="login"><h3>確認コードの入力</h3><p class="mut">${esc(a.email)}<br>登録済みの携帯電話（${esc(maskTel(a.tel))}）に送信した6桁のコードを入力してください。</p><form data-form="mfa"><label for="mc">確認コード</label><input id="mc" inputmode="numeric" maxlength="6" autocomplete="one-time-code"><p style="color:var(--acc)">${esc(A.err||'')}</p><button class="pri" style="width:100%">確認</button></form><div class="btns"><button data-act="mfaResend">コードを再送信</button><button data-act="alogout">戻る</button></div></div></div>`}
+  }else{
+    el.style.gridTemplateColumns='';
+    const pg=A.page;const allowed=PERM[pg]?.includes(a.role);
+    h=`<nav class="anav"><div class="brand">KEEP<span>90</span> 管理</div>${PAGES.map(([k,l])=>`<button data-act="apage" data-v="${k}" aria-current="${pg===k}" class="${PERM[k].includes(a.role)?'':'lock'}">${PERM[k].includes(a.role)?'':'🔒 '}${l}</button>`).join('')}<div class="who">${esc(a.name)}<br>${ROLES[a.role]}${a.store?'・'+esc(store(a.store).name):''}<br><button data-act="alogout" style="color:#fff;padding:0;min-height:32px">ログアウト</button></div></nav><div class="amain">`;
+    if(!allowed){sid='SCR-A99';h+=`<div class="deny"><div style="font-size:48px">🔒</div><h3>この画面を表示する権限がありません</h3><p class="mut">現在のロール：${ROLES[a.role]}。必要な場合はシステム管理者に依頼してください。</p></div>`}
+    else{sid=PAGES.find(x=>x[0]===pg)[2];h+=({follow:pFollow,checkin:pCheckin,report:pReport,program:pProgram,cmp:pCmp,logs:pLogs,users:pUsers}[pg])(a)}
+    h+='</div>';
+  }
+  el.innerHTML=h;aSid=sid;$('#aSid').textContent=sid;
+}
+function pFollow(a){
+  const q=(LOC.a.q||'').trim(),L=followList(a).filter(x=>!q||x.m.name.includes(q)||x.m.id.includes(q.toUpperCase())),tm=LOC.a.method||'対面';
+  return `<div class="row" style="flex-wrap:wrap"><h3>フォロー対象一覧</h3><button data-act="csvFollow">CSV出力</button></div><p class="mut">${a.store?esc(store(a.store).name):'全店'}｜来店が途切れた会員を優先度順に表示（途切れ日数＋入会からの浅さ）。結果ボタンを押すと記録されます。</p>
+  <div class="row" style="justify-content:flex-start;flex-wrap:wrap"><span class="mut">声かけの方法</span><div class="seg">${['対面','アプリメッセージ'].map(x=>`<button data-act="method" data-v="${x}" aria-pressed="${tm===x}">${x}</button>`).join('')}</div><span class="chip">対象 ${L.filter(x=>!x.f).length} 名</span><input id="fq" placeholder="名前・会員番号で絞り込み" value="${esc(q)}" style="max-width:240px"></div>
+  <div class="fl">${L.length?L.map((x,i)=>`<div class="fi ${x.f?'done':''}"><div class="rk num">${i+1}</div><div class="row" style="flex-wrap:wrap"><b><a href="#" data-act="mdetail" data-v="${x.m.id}" style="color:inherit">${esc(x.m.name)}</a> <span class="mut">${x.m.id}</span></b>${x.f?`<span class="chip g">記録済：${esc(x.f.result)}</span>`:`<span class="chip a">優先度 ${x.score}</span>`}</div>
+  <div class="mut">最終来店 ${fmt(lastVisit(x.m))}・<b style="color:var(--ink)">${x.gap}日</b>途切れ／入会${x.since}日目${x.since<=30?'（初月）':''}・${esc(store(x.m.store).name)}</div>
+  <div class="acts">${RESULTS.map(r=>`<button data-act="frec" data-v="${x.m.id}" data-r="${r}">${r}</button>`).join('')}<button class="dark" data-act="msgOpen" data-v="${x.m.id}">メッセージ</button></div></div>`).join(''):`<p class="card">${q?'該当する会員はいません。':'現在フォロー対象の会員はいません。'}</p>`}</div>
+  <h4>最近の声かけ記録</h4><div class="scroll"><table><tr><th>日付</th><th>会員</th><th>方法</th><th>結果</th><th>担当</th><th></th></tr>${S.follow.map((f,i)=>({f,i})).filter(({f})=>!a.store||mem(f.mid)?.store===a.store).slice(-8).reverse().map(({f,i})=>`<tr><td>${fmt(f.day)}</td><td>${esc(mem(f.mid)?.name)}</td><td>${f.method}</td><td>${esc(f.result)}</td><td>${esc(f.by)}</td><td>${f.day===S.today&&f.by===a.name&&f.method==='対面'?`<button data-act="fundo" data-v="${i}" style="min-height:32px">取り消す</button>`:''}</td></tr>`).join('')||'<tr><td colspan="6" class="mut">まだ記録はありません</td></tr>'}</table></div>`;
+}
+let lastCheck=null;
+function pCheckin(a){
+  const today=S.members.filter(m=>m.visits.includes(S.today)&&(!a.store||m.store===a.store));
+  const r=lastCheck;
+  return `<h3>入館受付</h3><p class="mut">${a.store?esc(store(a.store).name):'全店'}｜会員アプリの入館QRを読み取って入館を記録します。</p>
+  <div class="g2"><div class="card" style="text-align:center"><button class="pri" data-act="scan" style="width:100%;min-height:120px;font-size:18px;font-weight:900">QRを読み取る</button><p class="mut">カメラが起動します。会員証のQRを枠に合わせてください</p></div>
+  <form class="card" data-form="manualIn"><b>会員番号で受付</b><label for="mno">会員番号</label><input id="mno" placeholder="M001" autocomplete="off"><div class="btns"><button>受付する</button></div></form></div>
+  ${r?`<div class="card" style="border:2px solid ${r.ok?'var(--ok)':'var(--acc)'}"><div style="font-size:20px;font-weight:900;color:${r.ok?'var(--ok)':'var(--acc)'}">${r.ok?(r.dup?'本日2回目の入館です':'入館しました'):'受付できません'}</div><div>${esc(r.msg)}</div></div>`:''}
+  <h4>本日の入館 ${today.length}名</h4><div class="scroll"><table><tr><th>会員</th><th>今週</th><th>状態</th></tr>${today.map(m=>{const ps=progState(m);return `<tr><td>${esc(m.name)} <span class="mut">${m.id}</span></td><td>${ps.inProg?`${ps.wv[ps.w]}/${ps.p.goals[ps.w]}回`:'—'}</td><td>${ps.done?'<span class="chip g">90日達成</span>':ps.inProg?`入会${ps.since}日目`:''}</td></tr>`}).join('')||'<tr><td colspan="3" class="mut">まだ入館はありません</td></tr>'}</table></div>`;
+}
+function pReport(a){
+  const rows=cohorts(a),I=rows.filter(r=>!r.s.cmp),C=rows.filter(r=>r.s.cmp);
+  const pc=v=>v==null?'—':(v*100).toFixed(1)+'%';
+  const i90=rate(I,90),c90=rate(C,90),d90=i90!=null&&c90!=null?(i90-c90)*100:null;
+  const fl=followList(a.store?a:null),done=fl.filter(x=>x.f).length;
+  return `<div class="row" style="flex-wrap:wrap"><h3>継続率レポート</h3><button data-act="csvReport">CSV出力</button></div><p class="mut">入会月別の継続率（${fmt(S.today)}時点）。導入店舗と比較対象店舗を並べて表示します。</p>
+  <div class="kpis"><div class="kpi"><small>90日継続率の差（導入−比較）</small><div class="num" style="color:var(--acc)">${d90==null?'—':(d90>=0?'+':'')+d90.toFixed(1)}<small>pt</small></div><small>目標 +10pt</small></div>
+  <div class="kpi"><small>導入店舗 90日継続率</small><div class="num">${pc(i90)}</div></div><div class="kpi"><small>比較対象 90日継続率</small><div class="num">${pc(c90)}</div></div>
+  <div class="kpi"><small>声かけ実施率（現在の対象）</small><div class="num">${fl.length?Math.round(done/fl.length*100):0}%</div><small>${done}/${fl.length}件・目標80%</small></div></div>
+  <div class="card"><div class="row"><b>AIによる分析</b><span class="aichip">AIが作成</span></div><div id="aiRep" class="ai mut" style="margin-top:8px">${esc(LOC.a.aiRep||'数値をもとに、傾向と次の打ち手をAIがまとめます。')}</div><div class="btns"><button data-act="aiReport">${LOC.a.aiRep?'もう一度分析する':'AIで分析する'}</button></div></div>
+  <div class="g2"><div class="card"><b>導入 vs 比較</b><div class="bars">${[30,60,90].map(N=>{const i=rate(I,N),c=rate(C,N);return `<div class="bar"><span>${N}日・導入</span><i style="width:${(i||0)*100}%"></i><span class="num">${pc(i)}</span></div><div class="bar"><span>${N}日・比較</span><i class="c" style="width:${(c||0)*100}%"></i><span class="num">${pc(c)}</span></div>`}).join('')}</div></div>
+  <div class="card scroll"><table><tr><th>店舗</th><th>入会月</th><th class="r">入会</th><th class="r">30日</th><th class="r">60日</th><th class="r">90日</th></tr>${rows.map(r=>`<tr><td>${esc(r.s.name)}${r.s.cmp?' <span class="chip">比較</span>':''}</td><td>${r.mo}</td><td class="r">${r.n}</td>${[30,60,90].map(N=>`<td class="r">${r.e[N]?pc(r.k[N]/r.e[N]):'—'}</td>`).join('')}</tr>`).join('')}</table></div></div>
+  <p class="mut">「—」は入会からの日数がまだ足りない月です。</p>`;
+}
+function reportFacts(a){const rows=cohorts(a),I=rows.filter(r=>!r.s.cmp),C=rows.filter(r=>r.s.cmp),fl=followList(a.store?a:null);const pc=v=>v==null?'不明':(v*100).toFixed(1)+'%';
+  return{txt:`導入店舗の継続率 30日${pc(rate(I,30))}・60日${pc(rate(I,60))}・90日${pc(rate(I,90))}\n比較対象の継続率 30日${pc(rate(C,30))}・60日${pc(rate(C,60))}・90日${pc(rate(C,90))}\n現在のフォロー対象 ${fl.length}名（うち声かけ済み ${fl.filter(x=>x.f).length}名、入会30日以内 ${fl.filter(x=>x.since<=30).length}名、途切れ14日以上 ${fl.filter(x=>x.gap>=14).length}名）\n目標：90日継続率で比較対象より+10ポイント、声かけ実施率80%以上`,I,C,fl}}
+function pProgram(){
+  const p=S.programs[S.programs.length-1];
+  return `<h3>プログラム設定</h3><p class="mut">保存した設定は<b>変更日（${fmt(S.today)}）以降に入会した会員</b>から適用されます。</p>
+  <form data-form="prog" class="card"><b>週ごとの来店目標（第1〜13週）</b><div class="goals">${p.goals.map((g,i)=>`<input class="num" name="g${i}" type="number" min="0" max="7" value="${g}" aria-label="第${i+1}週">`).join('')}</div>
+  <div class="g2"><div><label>90日達成に必要な週数</label><input name="need" type="number" min="1" max="13" value="${p.need}"></div><div><label>途切れ判定の日数</label><input name="gap" type="number" min="1" max="30" value="${p.gap}"></div><div><label>達成特典</label><input name="reward" value="${esc(p.reward)}"></div></div>
+  <label>途切れ時の通知文（{name}は名）</label><textarea name="lapseText" rows="2">${esc(p.lapseText)}</textarea>
+  <label>休会明けの案内文</label><textarea name="comebackText" rows="2">${esc(p.comebackText)}</textarea>
+  <label>声かけメッセージの文例（1行に1つ。{name}{staff}が使えます）</label><textarea name="tpl" rows="4">${esc(S.templates.join('\n'))}</textarea>
+  <div class="btns"><button class="pri">保存（新しい版として登録）</button></div></form>
+  <h4>設定の版</h4><div class="scroll"><table><tr><th>版</th><th>適用開始（入会日）</th><th>途切れ日数</th><th>必要週数</th><th class="r">対象会員</th></tr>${S.programs.map(x=>`<tr><td>第${x.ver}版</td><td>${x.from<-900?'初期設定':fmt(x.from)+'以降'}</td><td>${x.gap}日</td><td>${x.need}週</td><td class="r">${S.members.filter(m=>prog(m)===x&&m.status!=='退会').length}名</td></tr>`).join('')}</table></div>`;
+}
+function pCmp(){
+  return `<h3>比較対象の設定</h3><p class="mut">比較対象の店舗・会員にはアプリの途切れ通知を送らず、フォロー対象にも出しません。継続率レポートで効果を比べます。</p>
+  <div class="card">${S.stores.map(s=>`<div class="row" style="margin:8px 0"><span><b>${esc(s.name)}</b> <span class="mut">在籍 ${S.members.filter(m=>m.store===s.id&&m.status==='在籍').length}名</span></span><label style="display:flex;gap:8px;align-items:center;margin:0;color:var(--ink)">比較対象<input type="checkbox" class="sw" data-act="cmpStore" data-v="${s.id}" ${s.cmp?'checked':''}></label></div>`).join('')}</div>
+  <div class="card"><div class="row"><span><b>会員群で割り付ける</b><br><span class="mut">会員番号が偶数の会員を比較群にする（全店）</span></span><input type="checkbox" class="sw" data-act="cmpMem" ${S.cmpByMember?'checked':''} aria-label="会員群で割り付ける"></div></div>
+  <p class="mut">比較対象の会員数（在籍）：${S.members.filter(m=>m.status==='在籍'&&isCmp(m)).length}名</p>`;
+}
+function pLogs(){
+  return `<div class="row" style="flex-wrap:wrap"><h3>操作ログ</h3><button data-act="csvLogs">CSV出力</button></div><p class="mut">登録・変更・削除・出力・権限変更を、利用者・日時・対象・変更前後の値とともに記録（${S.logs.length}件）。</p><div class="scroll"><table><tr><th>日時</th><th>業務日</th><th>利用者</th><th>操作</th><th>対象</th><th>変更前</th><th>変更後</th></tr>${S.logs.slice(0,150).map(l=>`<tr><td style="white-space:nowrap">${esc(l.t)}</td><td>${fmt(l.day)}</td><td>${esc(l.user)}</td><td>${esc(l.action)}</td><td>${esc(l.target)}</td><td>${esc(l.before)}</td><td>${esc(l.after)}</td></tr>`).join('')}</table></div>`;
+}
+function pUsers(){
+  const now=Date.now();
+  return `<h3>利用者・権限・連携</h3><div class="scroll"><table class="stack"><thead><tr><th>利用者</th><th>ロール</th><th>店舗</th><th>多要素認証</th><th>状態</th><th></th></tr></thead><tbody>${S.accounts.map((x,i)=>`<tr><td>${esc(x.name)}<br><span class="mut">${esc(x.email)}</span></td><td><select data-act="role" data-v="${i}" aria-label="ロール">${Object.entries(ROLES).map(([k,v])=>`<option value="${k}" ${x.role===k?'selected':''}>${v}</option>`).join('')}</select></td><td>${x.store?esc(store(x.store).name):'全店'}</td><td>${x.mfa?`SMS（${esc(maskTel(x.tel))}）`:'<span class="chip a">未設定</span>'}</td><td>${x.lock>now?`<span class="chip a">ロック中（〜${new Date(x.lock).toLocaleTimeString('ja-JP')}）</span>`:`失敗 ${x.fail}回`}</td><td style="white-space:nowrap">${x.lock>now||x.fail?`<button data-act="unlock" data-v="${i}">ロック解除</button> `:''}${x.mfa?`<button data-act="mfaReset" data-v="${i}">認証をリセット</button>`:''}</td></tr>`).join('')}</tbody></table></div>
+  <form class="card" data-form="addUser" style="margin-top:12px"><b>利用者を追加</b><div class="g2"><div><label>氏名</label><input name="name" required></div><div><label>メールアドレス</label><input name="email" type="email" required></div><div><label>ロール</label><select name="role">${Object.entries(ROLES).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></div><div><label>店舗</label><select name="store"><option value="">全店</option>${S.stores.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select></div></div><p class="mut">初期パスワードは demo1234。初回ログイン時に多要素認証の設定を求めます。</p><div class="btns"><button class="pri">追加する</button></div></form>
+  <h4>ロールと画面の権限</h4><div class="scroll"><table><tr><th>画面</th>${Object.values(ROLES).map(r=>`<th>${r}</th>`).join('')}</tr>${PAGES.map(([k,l])=>`<tr><td>${l}</td>${Object.keys(ROLES).map(r=>`<td>${PERM[k].includes(r)?'○':'−'}</td>`).join('')}</tr>`).join('')}</table></div>
+  <h4>外部連携</h4><div class="scroll"><table><tr><th>IF</th><th>連携先</th><th class="r">受信件数</th><th>最終受信</th><th>状態</th></tr><tr><td>IF-01</td><td>入退館システム</td><td class="r">${S.ifc.in}</td><td>${esc(S.ifc.last||'—')}</td><td><span class="chip g">正常</span></td></tr><tr><td>IF-02</td><td>会員管理システム</td><td class="r">${S.ifc.mem}</td><td>—</td><td><span class="chip g">正常</span></td></tr></table></div>`;
+}
+function memberDetail(id){
+  const m=mem(id),ps=progState(m),N=S.notices.filter(n=>n.mid===id).slice(0,8),F=S.follow.filter(f=>f.mid===id).slice(-6).reverse();
+  const start=m.join;const cells=[...Array(91)].map((_,i)=>{const d=start+i,on=m.visits.includes(d),fut=d>S.today;return `<i title="${fmt(d)}" style="display:block;aspect-ratio:1;border-radius:3px;background:${on?'var(--acc)':fut?'transparent':'var(--soft)'};border:1px solid var(--line)"></i>`}).join('');
+  modal(`<div class="row"><b style="font-size:18px">${esc(m.name)}</b><span class="mut">${m.id}・${esc(store(m.store).name)}</span></div>
+  <p class="mut">入会 ${fmt(m.join)}（${ps.since}日目）・状態 ${m.status}${isCmp(m)?'・比較対象':''}・プログラム第${ps.p.ver}版</p>
+  <b>90日間の来店</b><div style="display:grid;grid-template-columns:repeat(13,1fr);gap:3px;margin:6px 0 4px">${cells}</div><p class="mut">週目標の達成 ${ps.okN}/13週（必要 ${ps.p.need}週）・最終来店 ${fmt(lastVisit(m))}</p>
+  <b>送ったお知らせ</b><div class="mut" style="margin:4px 0 10px">${N.map(n=>`${fmt(n.day)} ${esc(n.title)}${n.push?'':'（アプリ内のみ）'}`).join('<br>')||'なし'}</div>
+  <b>声かけの記録</b><div class="mut" style="margin:4px 0 10px">${F.map(f=>`${fmt(f.day)} ${f.method}：${esc(f.result)}（${esc(f.by)}）`).join('<br>')||'なし'}</div>
+  <div class="btns"><button data-act="mclose">閉じる</button></div>`);
+  log(S,acc().name,'会員情報の閲覧',m.id,'','');sv(SKEY,S);
+}
+
+/* ---------- 操作パネル ---------- */
+
+
+
+function renderPanel(){
+  const live=S.members.filter(m=>!m.deleted);
+  const opt=(f,sel)=>live.filter(f||(()=>true)).map(m=>`<option value="${m.id}" ${m.id===sel?'selected':''}>${m.id} ${esc(m.name)}（${esc(store(m.store).name)}・${m.status}）</option>`).join('');
+  const fbl=FB.length?FB:(ld('keep90-fb')||[]);const done=CHECKS.filter((_,i)=>LOC.checks[i]).length;
+  const pv=$('#pv')?.value||'M001',pm=$('#pm')?.value||'M001';
+  $('#panel').innerHTML=`<h4>日付の経過 <span class="num">${fmt(S.today)}</span></h4><div class="g"><button data-act="adv" data-v="1">＋1日</button><button data-act="adv" data-v="7">＋7日</button></div><p class="mut" style="margin:4px 0 0">進めた日ごとに夜間処理（途切れ判定・通知・退会停止・削除）を実行</p>
+  <h4>入館（IF-01 入退館システム）</h4><select id="pv">${opt(m=>m.status==='在籍',pv)}</select><div class="g" style="margin-top:6px"><button class="pri" data-act="pvisit">ゲートを通過</button><button data-act="pqr">アプリのQRで受付</button></div>
+  <h4>会員管理システム（IF-02）</h4><select id="pm">${opt(null,pm)}</select><div class="g" style="margin-top:6px"><button data-act="pjoin">新規入会</button><button data-act="ppause">休会（30日）</button><button data-act="presume">休会から復帰</button><button data-act="pretire">退会</button></div>
+  <h4>アプリ・端末</h4><div class="g"><button data-act="pterms">規約を改訂</button><button data-act="prestart">アプリ再起動</button><button data-act="poffline" aria-pressed="${LOC.offline}">${LOC.offline?'通信を戻す':'通信を切る'}</button><button data-act="ploginas">選んだ会員でログイン</button></div>
+  <h4>テスター向け情報</h4><div class="ev" style="max-height:none"><div>会員アプリ：会員番号 M001〜M120、パスワード <b>0000</b>（ログイン画面に入力済み）</div><div>管理Web：パスワード <b>demo1234</b>。確認コードはSMSの通知として画面右上に届きます（タップで自動入力）</div>${S.accounts.map(a=>`<div class="row"><span>${esc(a.email)}<br><span class="mut">${ROLES[a.role]}${a.store?'・'+esc(store(a.store).name):''}${a.mfa?'':'・多要素認証 未設定'}</span></span><button data-act="fillA" data-v="${esc(a.email)}" style="min-height:34px">入力</button></div>`).join('')}</div>
+  <h4>検証シナリオ <span>${done}/${CHECKS.length}</span></h4><div class="ev" style="max-height:220px">${CHECKS.map(([t,r],i)=>`<label style="display:flex;gap:8px;align-items:flex-start;margin:4px 0;color:var(--ink);font-size:12px"><input type="checkbox" data-act="chk" data-v="${i}" ${LOC.checks[i]?'checked':''} style="width:18px;min-height:18px;margin-top:2px">${esc(t)} <span class="mut">${r}</span></label>`).join('')}</div>
+  <h4>検証データの初期化（クレオ管理者）</h4><select id="ps">${Object.entries(SCEN).map(([k,v])=>`<option value="${k}" ${S.scenario===k?'selected':''}>${v}</option>`).join('')}</select><div class="g" style="margin-top:6px"><button data-act="preset">このシナリオで初期化</button><button data-act="pfresh">この端末を初回起動に</button></div>
+  <h4>処理の記録</h4><div class="ev">${S.events.map(e=>`<div>${esc(e)}</div>`).join('')||'<div class="mut">まだありません</div>'}</div>
+  <h4>届いた指摘 <span>${fbl.length}件</span></h4><div class="ev" style="max-height:320px">${fbl.slice(0,30).map((f,i)=>{const pol=f.policy||(LOC.fbDone[f.ts]||'');return `<div><b>${esc(f.cat)}</b> ${esc(f.text)}<br><span class="mut">${esc(f.screen)}・${esc(f.device)}・${esc(f.at)}${f.shot?'・画像あり':''}</span>${f.ai?`<div class="aichip" style="display:flex">AIの分類：${esc(f.ai)}</div>`:''}<div class="row" style="justify-content:flex-start;gap:4px;margin:4px 0">${['反映','次期','対応しない'].map(p=>`<button data-act="fbPol" data-v="${i}" data-p="${p}" style="min-height:30px;font-size:11px;padding:0 8px;${pol===p?'background:var(--ink);color:var(--bg)':''}">${p}</button>`).join('')}${f.ai?'':`<button data-act="fbAI" data-v="${i}" style="min-height:30px;font-size:11px;padding:0 8px">AIで分類</button>`}</div></div>`}).join('')||'<div class="mut">まだありません</div>'}</div>`;
+}
+
+/* ---------- 共通 ---------- */
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2800)}
+function busy(){const f=document.activeElement;return f&&f.closest('#admin form,#mBody form,#modal')&&/INPUT|TEXTAREA|SELECT/.test(f.tagName)}
+function render(remote){
+  $('#today').textContent=fmt(S.today);
+  const f=document.activeElement;const inMember=f&&f.closest('#mBody form')&&/INPUT/.test(f.tagName);
+  if(!(remote&&inMember))renderMember();if(!(remote&&busy()))renderAdmin();renderPanel();
+  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===LOC.view));
+  ['m','a','p'].forEach(v=>$('#sec'+v.toUpperCase()).classList.toggle('on',LOC.view===v));
+}
+function modal(h){$('#modal').innerHTML=h?`<div class="modal" role="dialog" aria-modal="true"><div class="box">${h}</div></div>`:''}
+function confirmBox(text,act){modal(`<b>${text}</b><div class="g2" style="grid-template-columns:1fr 1fr;margin-top:14px;gap:8px"><button data-act="mclose">キャンセル</button><button class="pri" data-act="${act}">実行する</button></div>`)}
+const fill=(tpl,m,ac)=>tpl.replaceAll('{name}',given(m)).replaceAll('{staff}',ac.name.split(' ')[0]);
+function csv(name,rows,label){
+  log(S,acc().name,'出力',label,'',`${rows.length-1}件`);save();
+  modal(`<b>CSVを出力しました</b><p class="mut">${esc(name)}（${rows.length-1}件）をダウンロードしました。</p><div class="scroll" style="max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:10px"><table>${rows.slice(0,8).map((r,i)=>`<tr>${r.map(v=>i?`<td style="white-space:nowrap">${esc(v)}</td>`:`<th style="white-space:nowrap">${esc(v)}</th>`).join('')}</tr>`).join('')}</table></div>${rows.length>8?`<p class="mut">ほか ${rows.length-8} 件</p>`:''}<div class="btns"><button data-act="mclose">閉じる</button></div>`);
+}
+function fbClassify(f){const t=f.text;let k='要望',lv='中',pol='次期';if(/動かな|エラー|落ち|表示されな|おかしい|できない|固ま/.test(t)){k='不具合';lv=/できない|動かな/.test(t)?'高':'中';pol='反映'}else if(/文言|表現|言い方|きつい|わかりにく|分かりにく/.test(t)){k='文言・表示';lv='低';pol='反映'}else if(/\?|？|どう|なぜ/.test(t)){k='仕様の確認';lv='低';pol='回答'}return `${k}／重要度 ${lv}／方針案：${pol}`}
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-act]');if(!t)return;const a=t.dataset.act,v=t.dataset.v,L=LOC.m,A=LOC.a;
+  if(t.tagName==='A')e.preventDefault();
+  const me=mem(L.login),ac=acc();
+  switch(a){
+  case 'view':LOC.view=v;saveLoc();render();break;
+  case 'consent':if(!$('#agree').checked){toast('同意のチェックを入れてください');return}L.consentVer=S.termsVer;saveLoc();if(me){log(S,me.id,'規約同意','第'+S.termsVer+'版','','同意');save()}else render();break;
+  case 'permAsk':askNotif();break;
+  case 'permOn':L.permAsked=true;askNotif();break;
+  case 'permOff':setPerm('denied');break;
+  case 'perm':setPerm(v);break;
+  case 'mtab':L.tab=v;saveLoc();renderMember();break;
+  case 'readAll':S.notices.forEach(n=>{if(n.mid===L.login)n.read=true});save();break;
+  case 'ntog':{const before=me.notif[v]!==false;me.notif[v]=t.checked;log(S,me.id,'通知設定変更',NTYPES.find(x=>x[0]===v)[1],before?'オン':'オフ',t.checked?'オン':'オフ');save();break}
+  case 'mlogout':L.login=null;L.seenN=0;L.seenV=null;L.lastQR=null;L.tab='home';L.err='';saveLoc();toast('ログアウトしました');render();break;
+  case 'delAsk':L.delDlg=true;renderMember();break;
+  case 'delNo':L.delDlg=false;renderMember();break;
+  case 'delYes':L.delDlg=false;me.status='削除申請';me.delReq=S.today;delete LOC.chat[me.id];log(S,me.id,'アカウント削除申請',me.id,'在籍','削除申請');ev(`${me.name}：アカウント削除を申請`);save();break;
+  case 'comeback':me.comebackReq=S.today;S.ifc.mem++;log(S,me.id,'復帰申込',me.id,'休会','復帰申込');ev(`${me.name}：アプリから復帰を申し込み → 会員管理システムへ連携`);save();toast('復帰のお申し込みを受け付けました');break;
+  case 'coachSug':coachAsk(v);break;
+  case 'coachClear':delete LOC.chat[L.login];saveLoc();renderMember();break;
+  case 'apage':A.page=v;lastCheck=null;saveLoc();renderAdmin();break;
+  case 'alogout':LOC.a={page:'follow',lastEmail:A.lastEmail};saveLoc();renderAdmin();break;
+  case 'method':A.method=v;saveLoc();renderAdmin();break;
+  case 'mdetail':memberDetail(v);break;
+  case 'scan':scanOpen();break;
+  case 'scanGo':{const b=$('#scanbox'),id=$('#scanSel').value;b.insertAdjacentHTML('afterbegin',`<div class="qrin">${qrSVG(qrToken(id,qrSlot()),140)}</div>`);$('#scanMsg').textContent='会員証のQRを読み取っています…';t.disabled=true;setTimeout(()=>scanDone(id),1300);break}
+  case 'mfaResend':LOC.a.err='';sendCode(acc().tel||LOC.a.tel);toast('確認コードを再送信しました');renderAdmin();break;
+  case 'sms':{const c=$('#mc');if(c&&LOC.a.code){c.value=LOC.a.code;c.focus()}$('#sms').classList.remove('on');break}
+  case 'frec':{const m=mem(v);const f={mid:v,day:S.today,method:A.method||'対面',result:t.dataset.r,by:ac.name};S.follow.push(f);log(S,ac.name,'声かけ記録',m.id,'',`${f.method}／${f.result}`);save();toast(`${m.name}さん：「${f.result}」を記録しました`);break}
+  case 'fundo':{const f=S.follow[v];if(!f)return;S.follow.splice(v,1);log(S,ac.name,'声かけ記録の取消',f.mid,`${f.method}／${f.result}`,'');save();toast('記録を取り消しました');break}
+  case 'msgOpen':{const m=mem(v);modal(`<b>${esc(m.name)}さんへメッセージ</b><label>文例から選ぶ</label><select id="tplSel">${S.templates.map((x,i)=>`<option value="${i}">${esc(x.slice(0,30))}…</option>`).join('')}</select><label for="msgTx">本文（編集できます）</label><textarea id="msgTx" rows="5">${esc(fill(S.templates[0],m,ac))}</textarea><div class="row" style="margin-top:6px"><span class="aichip">会員の状況に合わせてAIが文面を作ります（名前はAIに送りません）</span></div><div class="btns"><button data-act="aiMsg" data-v="${m.id}">AIで文面を作る</button></div><div class="g2" style="grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><button data-act="mclose">キャンセル</button><button class="pri" data-act="msgSend" data-v="${m.id}">送信</button></div><p class="mut">これまでの送信：${S.notices.filter(x=>x.mid===m.id&&x.type==='msg').length}件</p>`);$('#tplSel').onchange=e2=>{$('#msgTx').value=fill(S.templates[e2.target.value],m,ac)};break}
+  case 'aiMsg':{const m=mem(v),ps=progState(m),gap=S.today-lastVisit(m),fr=S.follow.filter(f=>f.mid===v).pop();const tx=$('#msgTx');t.disabled=true;t.textContent='作成中…';tx.value='';tx.classList.add('caret');
+    const prompt=`ジムのトレーナーが、来店が途切れている会員にアプリで送る短いメッセージを1つ書いてください。日本語、丁寧で親しみやすく、責めない口調、90字以内。冒頭は「{name}さん、」で始め、名前は{name}のまま残してください。署名は「トレーナーの${ac.name.split(' ')[0]}」とします。メッセージ本文だけを出力してください。\n会員の状況：入会${ps.since}日目、最終来店から${gap}日、今週の来店${ps.wv[ps.w]}回／目標${ps.p.goals[ps.w]}回、13週中${ps.okN}週達成。${fr?`前回の声かけ結果：${fr.result}。`:''}`;
+    const fb=()=>gap>=14?`{name}さん、お久しぶりです。トレーナーの${ac.name.split(' ')[0]}です。体調はいかがですか？久しぶりの日は軽めのメニューを一緒に組みますので、気軽にお越しください。`:ps.since<=30?`{name}さん、トレーナーの${ac.name.split(' ')[0]}です。入会して${ps.since}日、最初の1か月がいちばん大切な時期です。15分だけでも大丈夫なので、また来てくださいね。`:`{name}さん、トレーナーの${ac.name.split(' ')[0]}です。今週の目標まであと${Math.max(1,ps.p.goals[ps.w]-ps.wv[ps.w])}回！ご都合の良い日にお待ちしています。`;
+    aiStream(prompt,fb,txt=>{const el=$('#msgTx');if(el)el.value=fill(txt.trim(),m,ac)}).then(()=>{const el=$('#msgTx');if(el)el.classList.remove('caret');const b=document.querySelector('[data-act=aiMsg]');if(b){b.disabled=false;b.textContent='もう一度作る'}});break}
+  case 'msgSend':{const m=mem(v),tx=$('#msgTx').value.trim();if(!tx){toast('本文を入力してください');return}pushN(m,'msg',`${ac.name.split(' ')[0]}トレーナーより`,tx);S.follow.push({mid:v,day:S.today,method:'アプリメッセージ',result:'メッセージ送信',by:ac.name});log(S,ac.name,'メッセージ送信',m.id,'',tx.slice(0,40));modal('');save();toast('送信しました');break}
+  case 'aiReport':{const F=reportFacts(ac),out=$('#aiRep');t.disabled=true;out.classList.remove('mut');out.classList.add('caret');out.textContent='';
+    const pc=v2=>v2==null?'—':(v2*100).toFixed(1)+'%';const d=(rate(F.I,90)??0)-(rate(F.C,90)??0);
+    const fb=()=>`・90日継続率は導入店舗${pc(rate(F.I,90))}、比較対象${pc(rate(F.C,90))}で、差は${(d*100).toFixed(1)}ポイントです。${d*100>=10?'目標の+10ポイントを達成しています。':`目標の+10ポイントまであと${(10-d*100).toFixed(1)}ポイントです。`}\n・${(()=>{const ds=[30,60,90].map(N=>[N,(rate(F.I,N)??0)-(rate(F.C,N)??0)]).sort((x,y)=>y[1]-x[1]);return ds[0][1]>0?`${ds[0][0]}日継続率の差（${(ds[0][1]*100).toFixed(1)}ポイント）がもっとも大きく、${ds[0][0]===30?'入会直後':'習慣化の時期'}の離脱を防ぐ効果が出ています。`:'現時点では導入店舗の継続率が比較対象を上回っていません。声かけの実施率を上げることが先決です。'})()}\n・現在のフォロー対象は${F.fl.length}名で、声かけ済みは${F.fl.filter(x=>x.f).length}名です。入会30日以内の${F.fl.filter(x=>x.since<=30).length}名を優先してください。\n\n次の打ち手：${F.fl.filter(x=>x.gap>=14).length?`途切れ14日以上の${F.fl.filter(x=>x.gap>=14).length}名には、まずアプリメッセージで接点を作り、来店時に対面で声をかける二段構えにしましょう。`:'途切れが長期化する前に、途切れ8〜10日の会員へ当日中に声をかける運用を徹底しましょう。'}`;
+    aiStream(`フィットネスジムの本部担当向けに、会員の定着施策の効果を分析してください。日本語で、箇条書き3点と「次の打ち手」1つ、合計300字以内。数値は次のデータだけを使い、推測で数値を作らないでください。個人は特定しません。\n\n${F.txt}`,fb,tx=>{out.textContent=tx}).then(txt=>{out.classList.remove('caret');LOC.a.aiRep=txt;saveLoc();t.disabled=false;t.textContent='もう一度分析する';log(S,ac.name,'AI分析','継続率レポート','','');sv(SKEY,S)});break}
+  case 'csvFollow':{const rows=[['順位','会員番号','氏名','店舗','最終来店','途切れ日数','入会日数','優先度','声かけ結果']];followList(ac).forEach((x,i)=>rows.push([i+1,x.m.id,x.m.name,store(x.m.store).name,ymd(lastVisit(x.m)),x.gap,x.since,x.score,x.f?x.f.result:'']));csv(`フォロー対象_${ymd(S.today)}.csv`,rows,'フォロー対象一覧');break}
+  case 'csvReport':{const rows=[['店舗','区分','入会月','入会者数','30日継続率','60日継続率','90日継続率']];cohorts(ac).forEach(r=>rows.push([r.s.name,r.s.cmp?'比較対象':'導入',r.mo,r.n,...[30,60,90].map(N=>r.e[N]?(r.k[N]/r.e[N]*100).toFixed(1)+'%':'')]));csv(`継続率_${ymd(S.today)}.csv`,rows,'継続率レポート');break}
+  case 'csvLogs':{const rows=[['日時','業務日','利用者','操作','対象','変更前','変更後']];S.logs.forEach(l=>rows.push([l.t,ymd(l.day),l.user,l.action,l.target,l.before,l.after]));csv(`操作ログ_${ymd(S.today)}.csv`,rows,'操作ログ');break}
+  case 'mclose':modal('');break;
+  case 'cmpStore':{const s=store(v);log(S,ac.name,'比較対象変更',s.name,s.cmp?'比較':'導入',t.checked?'比較':'導入');s.cmp=t.checked;save();break}
+  case 'cmpMem':log(S,ac.name,'比較対象変更','会員群割付',S.cmpByMember?'オン':'オフ',t.checked?'オン':'オフ');S.cmpByMember=t.checked;save();break;
+  case 'unlock':{const x=S.accounts[v];log(S,ac.name,'ロック解除',x.email,`失敗${x.fail}回`,'解除');x.fail=0;x.lock=0;save();break}
+  case 'mfaReset':{const x=S.accounts[v];x.mfa=false;log(S,ac.name,'多要素認証リセット',x.email,'設定済','未設定');save();toast(`${x.email} の多要素認証をリセットしました。次回ログイン時に再登録します`);break}
+  case 'adv':advance(+v);toast(`${fmt(S.today)}になりました`);break;
+  case 'pvisit':{const r=visit($('#pv').value,'入退館ゲート');if(!r.ok)toast(r.msg);break}
+  case 'pqr':{const m=mem($('#pv').value);const c=checkToken(qrToken(m.id,qrSlot()));const r=c.ok?visit(c.mid,'入館QR','入館受付'):c;lastCheck=r.ok?{ok:true,dup:r.dup,msg:`${r.m.name}さん（${r.m.id}）${r.ps.inProg?`今週${r.ps.wv[r.ps.w]}回目`:'本日の来店を記録しました'}`}:{ok:false,msg:r.msg};if(!r.ok)toast(r.msg);renderAdmin();break}
+  case 'pjoin':{const n=S.members.length+1,id='M'+String(n).padStart(3,'0');const m=newMember(id,SUR[(n*11)%SUR.length]+' '+GIV[(n*3)%GIV.length],'S1',S.today);S.members.push(m);S.ifc.mem++;log(S,'IF-02 会員管理システム','入会',id,'',m.name);ev(`${m.name}（${id}）が入会 → 13週分の来店目標を作成（プログラム第${prog(m).ver}版）`);save();break}
+  case 'ppause':{const m=mem($('#pm').value);if(m.status!=='在籍'){toast('在籍中の会員を選んでください');return}m.status='休会';m.pauseEnd=S.today+30;S.ifc.mem++;log(S,'IF-02 会員管理システム','休会',m.id,'在籍',`休会（〜${fmt(m.pauseEnd)}）`);ev(`${m.name}：休会（${fmt(m.pauseEnd)}まで）。終了14日前に案内を通知`);save();break}
+  case 'presume':{const m=mem($('#pm').value);if(m.status!=='休会'){toast('休会中の会員を選んでください');return}m.status='在籍';m.pauseEnd=null;m.comebackReq=null;S.ifc.mem++;log(S,'IF-02 会員管理システム','復帰',m.id,'休会','在籍');ev(`${m.name}：休会から復帰`);save();break}
+  case 'pretire':{const m=mem($('#pm').value);if(m.status==='退会'){toast('すでに退会済みです');return}const b=m.status;m.status='退会';m.retire=S.today;S.ifc.mem++;log(S,'IF-02 会員管理システム','退会',m.id,b,'退会');ev(`${m.name}：退会 → 翌日の夜間処理でアプリ利用を停止`);save();break}
+  case 'pterms':S.termsVer++;S.termsLog[S.termsVer]=`通知の送信上限（週2回）と、AIコーチでの情報の扱いを明記しました。`;log(S,'クレオ（操作パネル）','規約改訂',`第${S.termsVer}版`,`第${S.termsVer-1}版`,`第${S.termsVer}版`);save();toast('規約を改訂しました。「アプリ再起動」で再同意画面を確認できます');break;
+  case 'prestart':L.tab='home';saveLoc();render();toast('アプリを再起動しました');break;
+  case 'poffline':LOC.offline=!LOC.offline;saveLoc();render();toast(LOC.offline?'通信を切りました':'通信を戻しました');break;
+  case 'ploginas':{const id=$('#pm').value;L.login=id;L.seenN=Math.max(0,...S.notices.filter(n=>n.mid===id).map(n=>n.id));L.seenV=null;L.tab='home';saveLoc();render();break}
+  case 'fillM':{LOC.view=innerWidth<960?'m':LOC.view;render();const i=$('#mid'),p=$('#mpw');if(i){i.value=$('#pm')?.value||'M001';p.value='0000';toast('会員アプリのログイン欄に入力しました')}else toast('会員アプリのログイン画面で使えます');break}
+  case 'fillA':{const i=$('#aem'),p=$('#apw');if(i){i.value=v;p.value='demo1234';toast('ログイン欄に入力しました')}break}
+  case 'chk':LOC.checks[v]=t.checked;saveLoc();renderPanel();break;
+  case 'preset':confirmBox(`「${SCEN[$('#ps').value]}」の初期データに戻します。共有中の全テスターの画面が初期状態になります。`,'presetGo');$('#modal').dataset.sc=$('#ps').value;break;
+  case 'presetGo':{const rv=S.rev,keepAcc=S.accounts;S=seed($('#modal').dataset.sc);S.rev=rv;S.accounts=keepAcc.map(x=>({...x,fail:0,lock:0}));Object.assign(LOC.m,{tab:'home',login:'M001',seenN:0,seenV:null});LOC.chat={};lastCheck=null;modal('');saveLoc();save();toast('初期化しました（管理Webの利用者と認証設定は残します）');break}
+  case 'pfresh':LOC={...LOC,m:{tab:'home'},a:{page:'follow'},offline:false,chat:{}};saveLoc();render();toast('この端末のアプリを初回起動の状態に戻しました');break;
+  case 'fbPol':{const fbl=FB.length?FB:(ld('keep90-fb')||[]);const f=fbl[v];if(!f)return;if(db&&f._id){const {_id,...rest}=f;db.doc('feedback/'+_id).set({...rest,policy:t.dataset.p}).catch(()=>{})}else{LOC.fbDone[f.ts]=t.dataset.p;saveLoc();renderPanel()}break}
+  case 'fbAI':{const fbl=FB.length?FB:(ld('keep90-fb')||[]);const f=fbl[v];if(!f)return;t.disabled=true;t.textContent='分類中…';
+    aiStream(`アプリのモック検証で顧客から届いた指摘を分類してください。「種類（不具合／要望／文言・表示／仕様の確認）／重要度（高・中・低）／方針案（反映／次期／対応しない／回答）」の形式で、1行だけ出力してください。\n画面：${f.screen}\n指摘：${f.text}`,()=>fbClassify(f),()=>{}).then(txt=>{const res=txt.trim().split('\n')[0].slice(0,80);if(db&&f._id){const {_id,...rest}=f;db.doc('feedback/'+_id).set({...rest,ai:res}).catch(()=>{})}else{const l=ld('keep90-fb')||[];const x=l.find(y=>y.ts===f.ts);if(x){x.ai=res;sv('keep90-fb',l)}renderPanel()}});break}
+  case 'fbOpen':fbOpen();break;
+  case 'fbSend':fbSend();break;
+  }
+});
+document.addEventListener('change',e=>{const t=e.target;
+  if(t.dataset.act==='role'){const x=S.accounts[t.dataset.v];log(S,acc().name,'権限変更',x.email,ROLES[x.role],ROLES[t.value]);x.role=t.value;save()}
+
+});
+document.addEventListener('input',e=>{if(e.target.id==='fq'){LOC.a.q=e.target.value;const pos=e.target.selectionStart;renderAdmin();const n=$('#fq');if(n){n.focus();n.setSelectionRange(pos,pos)}}});
+document.addEventListener('submit',async e=>{
+  e.preventDefault();const f=e.target.dataset.form,L=LOC.m,A=LOC.a;
+  if(f==='coach'){const i=$('#coachIn');const q=i.value;i.value='';coachAsk(q)}
+  if(f==='mlogin'){const id=$('#mid').value.trim().toUpperCase(),pw=$('#mpw').value,m=mem(id);
+    const ok=m&&!m.deleted&&pw===(m.pw||'0000');
+    if(!ok){L.err='会員番号またはパスワードが正しくありません';renderMember();return}
+    L.login=id;L.err='';L.seenN=Math.max(0,...S.notices.filter(n=>n.mid===id).map(n=>n.id));L.seenV=m.visits.length;L.tab='home';saveLoc();log(S,id,'ログイン','会員アプリ','','成功');save()}
+  if(f==='mpw'){const m=mem(L.login),p1=$('#pw1').value,p2=$('#pw2').value;const ok=p1===(m.pw||'0000');if(!ok){$('#pwErr').textContent='現在のパスワードが正しくありません';return}if(p2.length<4){$('#pwErr').textContent='4文字以上で入力してください';return}m.pw=p2;log(S,m.id,'パスワード変更','会員アプリ','','変更');save();toast('パスワードを変更しました')}
+  if(f==='alogin'){const em=$('#aem').value.trim().toLowerCase(),pw=$('#apw').value,a=S.accounts.find(x=>x.email===em),now=Date.now();A.lastEmail=em;
+    if(!a){A.err='メールアドレスまたはパスワードが正しくありません';renderAdmin();return}
+    if(a.lock>now){A.err=`アカウントがロックされています（${new Date(a.lock).toLocaleTimeString('ja-JP')}まで）。システム管理者に解除を依頼できます`;renderAdmin();return}
+    const ok=pw===(a.pw||'demo1234');
+    if(!ok){a.fail++;A.err=`メールアドレスまたはパスワードが正しくありません（${a.fail}/5回）`;if(a.fail>=5){a.lock=now+30*60000;a.fail=0;A.err='5回続けて誤ったため、30分間ロックしました';log(S,'システム','アカウントロック',a.email,'有効','30分ロック')}save();return}
+    a.fail=0;A.user=a.email;A.mfaOk=false;A.err='';A.code=null;if(a.mfa)sendCode(a.tel);saveLoc();save()}
+  if(f==='mfatel'){const tel=$('#mtel').value.trim();if(!/^0\d{1,4}-?\d{1,4}-?\d{3,4}$/.test(tel)){A.err='携帯電話番号を正しく入力してください';renderAdmin();return}A.err='';sendCode(tel);renderAdmin()}
+  if(f==='mfa'||f==='mfaset'){const a=acc(),c=$('#mc').value.trim();
+    if(!A.code||c!==A.code||Date.now()-A.codeAt>600000){A.err=A.code&&Date.now()-A.codeAt>600000?'コードの有効期限が切れました。再送信してください':'確認コードが正しくありません';renderAdmin();return}
+    if(f==='mfaset'){a.mfa=true;a.tel=A.tel;log(S,a.name,'多要素認証設定',a.email,'未設定',`SMS（${maskTel(A.tel)}）`)}
+    A.code=null;A.mfaOk=true;A.err='';A.page=Object.keys(PERM).find(k=>PERM[k].includes(a.role));log(S,a.name,'ログイン',a.email,'','成功');$('#sms').classList.remove('on');saveLoc();save()}
+  if(f==='manualIn'){const id=$('#mno').value.trim().toUpperCase();const m=mem(id);const ac=acc();
+    if(!m||m.deleted){lastCheck={ok:false,msg:'会員が見つかりません'};renderAdmin();return}
+    const r=visit(id,'受付（会員番号）',ac.name);lastCheck=r.ok?{ok:true,dup:r.dup,msg:`${r.m.name}さん（${r.m.id}）${r.ps.inProg?`今週${r.ps.wv[r.ps.w]}回目`:'本日の来店を記録しました'}${r.ps.done?'・90日目標達成！特典をお渡しください':''}`}:{ok:false,msg:r.msg};renderAdmin()}
+  if(f==='addUser'){const fd=new FormData(e.target),em=String(fd.get('email')).trim().toLowerCase();if(S.accounts.some(x=>x.email===em)){toast('そのメールアドレスはすでに登録されています');return}
+    S.accounts.push({email:em,name:String(fd.get('name')).trim(),role:fd.get('role'),store:fd.get('store'),pw:null,mfa:false,tel:'',fail:0,lock:0});log(S,acc().name,'利用者追加',em,'',ROLES[fd.get('role')]);save();toast('利用者を追加しました')}
+  if(f==='prog'){const fd=new FormData(e.target),a=acc(),old=S.programs[S.programs.length-1];
+    const np={ver:old.ver+1,from:S.today,goals:old.goals.map((_,i)=>Math.max(0,Math.min(7,+fd.get('g'+i)||0))),need:+fd.get('need')||10,gap:+fd.get('gap')||7,reward:fd.get('reward'),lapseText:fd.get('lapseText'),comebackText:fd.get('comebackText')};
+    S.programs.push(np);S.templates=String(fd.get('tpl')).split('\n').map(s=>s.trim()).filter(Boolean);
+    log(S,a.name,'プログラム設定変更',`第${np.ver}版`,`途切れ${old.gap}日・必要${old.need}週`,`途切れ${np.gap}日・必要${np.need}週（${fmt(S.today)}以降の入会者）`);document.activeElement.blur();save();toast(`第${np.ver}版を登録しました（${fmt(S.today)}以降の入会者に適用）`)}
+});
+function fbOpen(){
+  const scr=LOC.view==='a'?aSid:LOC.view==='p'?'SCR-P01':mSid;const sc=innerWidth>=960?`${mSid}／${aSid}`:scr;
+  modal(`<b>指摘・要望を送る</b><p class="mut">画面ID・端末・日時・スクリーンショットは自動で付きます。</p><label>種類</label><select id="fbc"><option>不具合</option><option>要望</option><option>質問</option><option>文言</option></select><label for="fbt">内容</label><textarea id="fbt" rows="4" placeholder="例：途切れ通知の文面がきつく感じる"></textarea><p class="mut">画面ID：${esc(sc)}</p><div class="g2" style="grid-template-columns:1fr 1fr;gap:8px"><button data-act="mclose">キャンセル</button><button class="pri" data-act="fbSend">送信</button></div>`);
+  $('#modal').dataset.scr=sc;
+}
+async function fbSend(){
+  const text=$('#fbt').value.trim();if(!text){toast('内容を入力してください');return}
+  const ua=navigator.userAgent,device=/iPhone/.test(ua)?'iPhone':/Android/.test(ua)?'Android':/iPad/.test(ua)?'iPad':/Mac/.test(ua)?'Mac':/Windows/.test(ua)?'Windows':'その他';
+  const item={cat:$('#fbc').value,text,screen:$('#modal').dataset.scr,device:`${device}・${innerWidth}×${innerHeight}`,at:new Date().toLocaleString('ja-JP'),simDay:fmt(S.today),ts:Date.now(),shot:''};
+  modal('<b>送信中…</b><p class="mut">スクリーンショットを作成しています</p>');
+  try{if(window.html2canvas){const tg=LOC.view==='a'&&innerWidth<960?$('#admin'):LOC.view==='p'&&innerWidth<960?$('#panel'):$('.phone');const c=await html2canvas(tg,{scale:.5,logging:false});item.shot=c.toDataURL('image/jpeg',.5);if(item.shot.length>200000)item.shot=''}}catch(e){}
+  try{if(db){await db.doc('feedback/fb'+item.ts+CLIENT).set(item)}else{const l=ld('keep90-fb')||[];l.unshift(item);sv('keep90-fb',l.slice(0,50))}toast('送信しました。ありがとうございます')}catch(e){const l=ld('keep90-fb')||[];l.unshift(item);sv('keep90-fb',l.slice(0,50));toast('端末内に保存しました')}
+  modal('');renderPanel();
+}
+addEventListener('online',()=>render());addEventListener('offline',()=>render());
+setInterval(()=>{$('#clock').textContent=nowS()},10000);$('#clock').textContent=nowS();
+
+window.addEventListener('load',()=>{if(mSid==='SCR-M05'||aSid==='SCR-A02')render()});
+render();
+}
+
+</script>
+</body>
+</html>
