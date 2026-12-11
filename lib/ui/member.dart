@@ -283,7 +283,7 @@ class _Home extends StatelessWidget {
     final s = c.s;
     final ps = progState(s, m);
     final wk = ps.week;
-    final goal = ps.p.goals[wk];
+    final goal = ps.thisGoal;
     final cnt = ps.weekVisits[wk];
     final ws = m.join + wk * 7;
     return _page([
@@ -395,7 +395,37 @@ class _Home extends StatelessWidget {
             const SizedBox(width: 4),
             Expanded(child: Text(tips[wk], style: _mut)),
           ]),
+          if (m.prot.contains(wk))
+            const Padding(
+              padding: EdgeInsets.only(top: 8),
+              child: Row(children: [Icon(Icons.shield_outlined, size: 16, color: _accent), SizedBox(width: 4), Text('おやすみチケットで今週の達成を守りました', style: _mut)]),
+            )
+          else if (cnt < goal) ...[
+            if (m.flex.containsKey(wk)) const Padding(padding: EdgeInsets.only(top: 8), child: Text('今週はペースを落として目標を1回にしています', style: _mut)),
+            const SizedBox(height: 10),
+            Row(children: [
+              if (!m.flex.containsKey(wk) && goal > 1)
+                Expanded(
+                  child: OutlinedButton(
+                    style: OutlinedButton.styleFrom(minimumSize: const Size(0, 40), textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                    onPressed: c.flexWeek,
+                    child: const Text('今週はペースを落とす'),
+                  ),
+                ),
+              if (!m.flex.containsKey(wk) && goal > 1) const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(minimumSize: const Size(0, 40), textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                  onPressed: ticketsLeft(s, m) > 0 ? c.useTicket : null,
+                  icon: const Icon(Icons.shield_outlined, size: 16),
+                  label: Text(ticketsLeft(s, m) > 0 ? 'おやすみチケット（残り1）' : '今月は使用済み'),
+                ),
+              ),
+            ]),
+          ],
         ])),
+      PlanCard(c: c, m: m),
+      BuddyCard(c: c, m: m),
       _card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Text('13週の歩み', style: TextStyle(fontWeight: FontWeight.w700)),
         const SizedBox(height: 8),

@@ -20,6 +20,7 @@ String ymd(int d) {
 const roleNames = {'trainer': 'トレーナー', 'manager': '店長', 'hq': '本部担当', 'admin': 'システム管理者'};
 const pagePerm = {
   'dash': ['manager', 'hq'],
+  'effect': ['manager', 'hq'],
   'follow': ['trainer', 'manager'],
   'checkin': ['trainer', 'manager'],
   'classes': ['trainer', 'manager'],
@@ -32,6 +33,7 @@ const pagePerm = {
 };
 const pageNames = {
   'dash': 'ダッシュボード',
+  'effect': '施策効果',
   'follow': 'フォロー対象一覧',
   'checkin': '入館受付',
   'classes': 'クラス・予約',
@@ -44,6 +46,7 @@ const pageNames = {
 };
 const pageIds = {
   'dash': 'SCR-A11',
+  'effect': 'SCR-A14',
   'follow': 'SCR-A03',
   'checkin': 'SCR-A10',
   'classes': 'SCR-A12',
@@ -61,6 +64,9 @@ const noticeTypes = {
   'comeback': '休会明けのご案内',
   'class': 'クラスのリマインド',
   'info': 'お店からのお知らせ・クーポン',
+  'plan': '来店予定のリマインド',
+  'nearby': '近くを通ったときのお誘い',
+  'buddy': 'バディからの応援',
 };
 const followResults = ['話せた・来店予定', '話せた・様子見', '不在・会えず', '退会の意向あり'];
 const scenarios = {
@@ -92,6 +98,11 @@ const checklist = [
   ['混雑状況とバッジを見る', '追加機能'],
   ['対象を絞ってお知らせとクーポンを配信', '追加機能'],
   ['ダッシュボードと離脱リスクを確認', '追加機能'],
+  ['来店予定を宣言し、当日にリマインドが届く', '差別化'],
+  ['今週はペースを落とす／おやすみチケットを使う', '差別化'],
+  ['バディを組んで応援を送る', '差別化'],
+  ['店舗付近を通過して通りがかり通知が届く', '差別化'],
+  ['施策効果でA/Bテストの結果を見て文面を採用', '差別化'],
 ];
 const tips = [
   'まずは週2回、30分でOK。マシンの使い方はスタッフへ',
@@ -209,12 +220,20 @@ AppState seedState(String sc) {
     members: [],
   );
   var k = 0;
+  final buddyPool = <Member>[];
   for (final st in ['S1', 'S2', 'S3']) {
     for (var i = 0; i < 40; i++) {
       k++;
       final m = newMember('M${k.toString().padLeft(3, '0')}', '${_sur[(k * 7) % _sur.length]} ${_giv[(k * 5 + 3) % _giv.length]}', st,
           -(2 + (r.next() * 150).floor()));
-      final churn = r.next() < (st == 'S3' ? .42 : .26);
+      final hp = r.next() < .4;
+      final hb = r.next() < .25;
+      final churn = r.next() < (st == 'S3' ? .45 : .3) * (hp ? .4 : 1) * (hb ? .55 : 1);
+      if (hp) {
+        final d1 = 1 + (r.next() * 5).floor();
+        m.plan = Plan(days: [d1, math.min(6, d1 + 2)], time: const ['07:00', '12:00', '19:00', '20:00'][(r.next() * 4).floor()], trig: triggers[(r.next() * triggers.length).floor()]);
+      }
+      if (hb) buddyPool.add(m);
       int? retire;
       if (churn) {
         retire = m.join + 10 + (r.next() * 100).floor();
@@ -278,6 +297,7 @@ AppState seedState(String sc) {
     x.visits.sort();
   }
   seedExtras(s, r);
+  seedDiff(s, r, buddyPool);
   addLog(s, 'システム', '初期化', 'シナリオ「${scenarios[sc]}」', '', '');
   return s;
 }
@@ -314,17 +334,18 @@ bool isComparison(AppState s, Member m) =>
     storeById(s, m.store).cmp || (s.cmpByMember && (int.tryParse(m.id.substring(1)) ?? 1) % 2 == 0);
 
 class ProgState {
-  ProgState(this.p, this.since, this.week, this.weekVisits, this.ok);
+  ProgState(this.p, this.since, this.week, this.weekVisits, this.ok, this.goals);
   final Program p;
   final int since;
   final int week;
   final List<int> weekVisits;
   final List<bool> ok;
+  final List<int> goals; // ペース調整を反映した週ごとの目標
   int get okCount => ok.where((e) => e).length;
   bool get done => okCount >= p.need;
   bool get inProgram => since <= 90;
   int get thisWeek => weekVisits[week];
-  int get thisGoal => p.goals[week];
+  int get thisGoal => goals[week];
 }
 
 /// REQ-GYM-006：入会日を起点に13週分の来店目標
@@ -337,8 +358,9 @@ ProgState progState(AppState s, Member m) {
     final k = (v - m.join) ~/ 7;
     if (v - m.join >= 0 && k < 13 && v <= s.today) wv[k]++;
   }
-  final ok = List<bool>.generate(13, (i) => wv[i] >= (i < p.goals.length ? p.goals[i] : 2));
-  return ProgState(p, since, w, wv, ok);
+  final goals = List<int>.generate(13, (i) => m.flex[i] ?? (i < p.goals.length ? p.goals[i] : 2));
+  final ok = List<bool>.generate(13, (i) => wv[i] >= goals[i] || m.prot.contains(i));
+  return ProgState(p, since, w, wv, ok, goals);
 }
 
 // ---------------- 通知（REQ-GYM-008 / 010 / 019） ----------------
@@ -390,13 +412,23 @@ void nightlyBatch(AppState s, {String? viewer}) {
     if (ps.inProgram && ps.since > 0 && ps.since % 7 == 0 && !cmp) {
       pushNotice(s, m, 'program', '第${ps.week + 1}週がスタート', '今週の目標は${ps.p.goals[ps.week]}回。${tips[ps.week]}');
     }
+    final pl = m.plan;
+    if (pl != null && !cmp && pl.days.contains(dowOf(s.today))) {
+      pushNotice(s, m, 'plan', '今日は来店予定の日です', '${pl.time}に、${pl.trig}ジムへ。予定どおり来られたら「予定達成」です。');
+    }
     final gap = s.today - m.lastVisit;
     if (gap > ps.p.gap) {
       final recent = s.notices.any((n) => n.mid == m.id && n.type == 'lapse' && n.day > s.today - ps.p.gap);
       if (cmp) {
         if (gap == ps.p.gap + 1) addEvent(s, '${m.name}：比較対象のため途切れ通知を送らず');
       } else if (!recent) {
-        pushNotice(s, m, 'lapse', '来店のお誘い', ps.p.lapseText.replaceAll('{name}', m.givenName));
+        // A/Bテスト：B案があれば会員番号の偶奇で振り分ける
+        final v = ps.p.lapseTextB.isNotEmpty && (int.tryParse(m.id.substring(1)) ?? 1) % 2 == 0 ? 'B' : 'A';
+        final n = pushNotice(s, m, 'lapse', '来店のお誘い', (v == 'B' ? ps.p.lapseTextB : ps.p.lapseText).replaceAll('{name}', m.givenName));
+        if (n != null) {
+          n.v = v;
+          s.lapseLog.add({'mid': m.id, 'day': s.today, 'v': v, 'back': null});
+        }
       }
     }
   }
@@ -495,7 +527,7 @@ const segments = {
   'weekng': '今週の目標が未達',
   'pause': '休会中',
 };
-const couponAutoNames = {'join': '入会時に自動', 'week': '週目標達成で自動', 'goal': '90日達成で自動', 'comeback': '復帰時に自動'};
+const couponAutoNames = {'join': '入会時に自動', 'week': '週目標達成で自動', 'goal': '90日達成で自動', 'comeback': '復帰時に自動', 'buddy': 'バディ達成で自動'};
 
 /// DateTime.weekday（月=1〜日=7）を 0=日曜〜6=土曜 に直す
 int dowOf(int d) => dayToDate(d).weekday % 7;
@@ -506,6 +538,7 @@ void seedExtras(AppState s, Rng r) {
     Coupon(id: 'C2', title: '週目標達成：ドリンク1杯無料', desc: '受付でお好きなドリンクを1杯どうぞ', days: 14, auto: 'week'),
     Coupon(id: 'C3', title: '90日達成特典', desc: s.programs.first.reward, days: 30, auto: 'goal'),
     Coupon(id: 'C4', title: 'おかえりなさい特典：タオル無料', desc: '復帰後の来店でレンタルタオルが無料', days: 30, auto: 'comeback'),
+    Coupon(id: 'C5', title: 'バディ達成：プロテイン1杯無料', desc: 'バディと2人で週の目標を達成した特典', days: 14, auto: 'buddy'),
   ];
   for (var si = 0; si < s.stores.length; si++) {
     final st = s.stores[si];
@@ -677,3 +710,112 @@ List<Member> segmentMembers(AppState s, String seg, String store) => s.members.w
           return true;
       }
     }).toList();
+
+// ======================= 差別化機能：来店予定・くじけない週目標・バディ・通りがかり通知・施策効果 =======================
+const dowNames = ['日', '月', '火', '水', '木', '金', '土'];
+const triggers = ['仕事帰りに', '朝の出勤前に', '昼休みに', '子どもの送迎のあとに', '家事が終わったら', '休日の午前に'];
+const _nicks = ['ハル', 'ソラ', 'ミオ', 'リク', 'ユイ', 'カイ', 'ナギ', 'レン', 'アオ', 'ヒナ', 'トワ', 'ユウ', 'コハク', 'サク', 'ルイ', 'ノア'];
+const planTimes = ['06:30', '07:00', '07:30', '08:00', '12:00', '12:30', '18:00', '18:30', '19:00', '19:30', '20:00', '20:30', '21:00'];
+
+void seedDiff(AppState s, Rng r, List<Member> pool) {
+  s.programs.first.lapseTextB = '{name}さん、今週の目標まであと少し！15分だけの来店でもスタンプがつきます。';
+  for (final m in s.members) {
+    m.nick = _nicks[strHash(m.id) % _nicks.length];
+  }
+  final p = pool.where((m) => m.id != 'M001').toList();
+  for (var i = 0; i + 1 < p.length; i += 2) {
+    if (p[i].store == p[i + 1].store && !storeById(s, p[i].store).cmp) {
+      s.buddies.add(Buddy(a: p[i].id, b: p[i + 1].id, day: math.max(p[i].join, p[i + 1].join) + 3));
+    }
+  }
+  for (var i = 0; i < 260; i++) {
+    final v = i.isOdd ? 'B' : 'A';
+    final d = -8 - (r.next() * 55).floor();
+    final mm = s.members[(r.next() * s.members.length).floor()];
+    final back = r.next() < (v == 'B' ? .41 : .27);
+    s.lapseLog.add({'mid': mm.id, 'day': d, 'v': v, 'back': back ? d + 1 + (r.next() * 6).floor() : null});
+  }
+  const rates = {'話せた・来店予定': .63, '話せた・様子見': .36, '不在・会えず': .19, '退会の意向あり': .07, 'メッセージ送信': .31};
+  for (var i = 0; i < 180; i++) {
+    final res = rates.keys.elementAt((r.next() * 5).floor());
+    s.followHist.add({'day': -10 - (r.next() * 50).floor(), 'method': res == 'メッセージ送信' ? 'アプリメッセージ' : '対面', 'result': res, 'ret': r.next() < rates[res]!});
+  }
+  for (var i = 0; i < 64; i++) {
+    final mm = s.members[(r.next() * s.members.length).floor()];
+    s.nearby.add({'mid': mm.id, 'day': -2 - (r.next() * 40).floor(), 'back': r.next() < .24});
+  }
+}
+
+(Buddy, Member)? buddyOf(AppState s, Member m) {
+  for (final b in s.buddies) {
+    if (b.a == m.id || b.b == m.id) {
+      final o = memberById(s, b.a == m.id ? b.b : b.a);
+      if (o != null) return (b, o);
+    }
+  }
+  return null;
+}
+
+String nickOf(AppState s, Member m) => '${storeById(s, m.store).name}・${dayToDate(m.join).month}月入会の${m.nick}さん';
+
+String planText(Plan pl) => '${[1, 2, 3, 4, 5, 6, 0].where(pl.days.contains).map((d) => dowNames[d]).join('・')}の${pl.time}に、${pl.trig}';
+
+/// 直近4週の「予定どおり来店できた回数／予定の日数」
+(int, int)? planRate(AppState s, Member m) {
+  final pl = m.plan;
+  if (pl == null) return null;
+  var n = 0;
+  var k = 0;
+  for (var d = math.max(m.join, s.today - 28); d < s.today; d++) {
+    if (pl.days.contains(dowOf(d))) {
+      n++;
+      if (m.visits.contains(d)) k++;
+    }
+  }
+  return (k, n);
+}
+
+int monthKey(int d) {
+  final x = dayToDate(d);
+  return x.year * 12 + x.month;
+}
+
+int ticketsLeft(AppState s, Member m) => m.tUsed.contains(monthKey(s.today)) ? 0 : 1;
+
+/// 通りがかり通知（来店検知で店舗付近を通過したとき）。戻り値：エラー文（送れたら空）
+String nearbyNotice(AppState s, Member m) {
+  if (m.status != '在籍') return '在籍中の会員を選んでください';
+  if (m.visits.contains(s.today)) return '${m.name}さんは本日来店済みのため通知しません';
+  if (s.nearby.any((x) => x['mid'] == m.id && x['day'] == s.today)) return '本日はすでに通知済みです（1日1回まで）';
+  final lv = crowdLabel(crowd(s, m.store, DateTime.now().hour));
+  final st = storeById(s, m.store).name;
+  final body = lv == '混雑'
+      ? '$stは今少し混んでいますが、ストレッチエリアは使えます。10分だけ寄っていきませんか？短時間でも1回にカウントされます。'
+      : '$stは今「$lv」です。10分だけ寄っていきませんか？ストレッチだけでも1回にカウントされます。';
+  addEvent(s, '${m.name}：店舗付近を通過（来店検知）');
+  final n = pushNotice(s, m, 'nearby', '近くまで来ていますね', body);
+  if (n == null) return '通知設定がオフのため送信しませんでした';
+  s.nearby.add({'mid': m.id, 'day': s.today, 'back': false});
+  return '';
+}
+
+/// 2つの割合の差の検定（両側p値の近似）
+double zTest(int a1, int n1, int a2, int n2) {
+  if (n1 == 0 || n2 == 0) return 1;
+  final p = (a1 + a2) / (n1 + n2);
+  final se = math.sqrt(p * (1 - p) * (1 / n1 + 1 / n2));
+  if (se == 0) return 1;
+  final z = ((a1 / n1) - (a2 / n2)).abs() / se;
+  final t = 1 / (1 + .2316419 * z);
+  final d = .3989423 * math.exp(-z * z / 2);
+  final q = d * t * (.3193815 + t * (-.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
+  return 2 * q;
+}
+
+/// 条件に合う会員の N日継続率（比較対象を除く）
+(int, double?) retentionOf(AppState s, bool Function(Member) f, int n) {
+  final xs = s.members.where((m) => f(m) && !isComparison(s, m) && s.today - m.join >= n).toList();
+  if (xs.isEmpty) return (0, null);
+  final kept = xs.where((m) => !(m.retire != null && m.retire! < m.join + n)).length;
+  return (xs.length, kept / xs.length);
+}

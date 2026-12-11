@@ -324,3 +324,119 @@ class _CampaignPageState extends State<CampaignPage> {
     ]);
   }
 }
+
+// ---------- 施策効果（A/Bテスト・声かけ・通りがかり通知・来店予定・バディ） ----------
+class EffectPage extends StatelessWidget {
+  const EffectPage({super.key, required this.c});
+  final AppController c;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = c.s;
+    final p = s.programs.last;
+    final logs = s.lapseLog.where((x) => (x['day'] as int) <= s.today - 1).toList();
+    (int, int, double) stat(String v) {
+      final xs = logs.where((x) => x['v'] == v).toList();
+      final k = xs.where((x) => x['back'] != null).length;
+      return (k, xs.length, xs.isEmpty ? 0 : k / xs.length);
+    }
+
+    final a = stat('A');
+    final b = stat('B');
+    final pv = zTest(a.$1, a.$2, b.$1, b.$2);
+    final win = b.$3 > a.$3 ? 'B' : 'A';
+    final sig = pv < .05;
+    final fh = <Map<String, dynamic>>[
+      ...s.followHist,
+      for (final f in s.follow.where((f) => f.day <= s.today - 1))
+        {
+          'method': f.method,
+          'result': f.result,
+          'ret': memberById(s, f.mid)?.visits.any((d) => d > f.day && d <= f.day + 7) ?? false,
+        },
+    ];
+    double grp(String k) {
+      final xs = fh.where((f) => f['result'] == k || f['method'] == k).toList();
+      return xs.isEmpty ? 0 : xs.where((f) => f['ret'] == true).length / xs.length;
+    }
+
+    final nb = s.nearby.length;
+    final nbk = s.nearby.where((x) => x['back'] == true).length;
+    final p30 = retentionOf(s, (m) => m.plan != null, 30);
+    final n30 = retentionOf(s, (m) => m.plan == null, 30);
+    final p60 = retentionOf(s, (m) => m.plan != null, 60);
+    final n60 = retentionOf(s, (m) => m.plan == null, 60);
+    final b30 = retentionOf(s, (m) => buddyOf(s, m) != null, 30);
+    final nb30 = retentionOf(s, (m) => buddyOf(s, m) == null, 30);
+    Widget bar(String l, double? v, {bool grey = false}) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 3),
+          child: Row(children: [
+            SizedBox(width: 150, child: Text(l, style: const TextStyle(fontSize: 12))),
+            Expanded(
+              child: LinearProgressIndicator(
+                  value: v ?? 0, minHeight: 12, color: grey ? Colors.grey : _accent, backgroundColor: Colors.black12, borderRadius: BorderRadius.circular(4)),
+            ),
+            SizedBox(width: 56, child: Text(pct(v), textAlign: TextAlign.right, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700))),
+          ]),
+        );
+    Widget box(String title, List<Widget> ch) => Card(
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(title, style: const TextStyle(fontWeight: FontWeight.w800)), const SizedBox(height: 8), ...ch]),
+          ),
+        );
+    Widget variant(String label, (int, int, double) st, String text, bool hi) => Container(
+          margin: const EdgeInsets.only(top: 8),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(border: Border.all(color: hi ? _accent : Colors.black12, width: hi ? 2 : 1), borderRadius: BorderRadius.circular(14)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(label, style: _mut),
+            Text(pct(st.$3), style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: hi ? _accent : null)),
+            Text('7日以内の再来店 ${st.$1}/${st.$2}人', style: _mut),
+            const SizedBox(height: 4),
+            Text('「${text.replaceAll('{name}', '〇〇')}」', style: const TextStyle(fontSize: 13)),
+          ]),
+        );
+    return _page([
+      _title('施策効果', 'どの施策が来店・継続につながったかを比べます（全店・比較対象を除く）。'),
+      box('途切れ通知の文面 A/Bテスト', [
+        Chip(
+          avatar: Icon(sig ? Icons.check_circle : Icons.hourglass_empty, size: 16, color: sig ? Colors.green : Colors.grey),
+          label: Text(sig ? '$win案が有意に高い（p=${pv.toStringAsFixed(3)}）' : 'まだ差ははっきりしません（p=${pv.toStringAsFixed(2)}）'),
+        ),
+        variant('A案（現在の標準）', a, p.lapseText, false),
+        variant('B案', b, p.lapseTextB.isEmpty ? '（B案なし）' : p.lapseTextB, win == 'B' && sig),
+        if (win == 'B' && sig && p.lapseTextB.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          SizedBox(width: double.infinity, child: FilledButton(onPressed: c.adoptB, child: const Text('B案を全会員の標準の文面にする'))),
+        ],
+      ]),
+      box('声かけの方法・結果別　7日以内の再来店率', [
+        for (final k in followResults) bar(k, grp(k)),
+        bar('アプリメッセージ', grp('アプリメッセージ')),
+        const SizedBox(height: 6),
+        const Text('対面で「来店予定」まで話せると再来店率が最も高くなります。', style: _mut),
+      ]),
+      box('通りがかり通知（来店検知）', [
+        Row(children: [
+          Expanded(child: Text('送信 $nb件', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900))),
+          Expanded(child: Text('その日のうちに来店 ${pct(nb == 0 ? 0 : nbk / nb)}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900))),
+        ]),
+        const SizedBox(height: 6),
+        const Text('途切れ中の会員が通知なしでその日に来店する割合は約6%です。', style: _mut),
+      ]),
+      box('来店予定の宣言と継続率', [
+        bar('宣言あり 30日（${p30.$1}人）', p30.$2),
+        bar('宣言なし 30日（${n30.$1}人）', n30.$2, grey: true),
+        bar('宣言あり 60日（${p60.$1}人）', p60.$2),
+        bar('宣言なし 60日（${n60.$1}人）', n60.$2, grey: true),
+      ]),
+      box('バディの有無と継続率', [
+        bar('バディあり 30日（${b30.$1}人）', b30.$2),
+        bar('バディなし 30日（${nb30.$1}人）', nb30.$2, grey: true),
+        const SizedBox(height: 6),
+        Text('おやすみチケットの利用 ${s.members.where((m) => m.tUsed.isNotEmpty).length}人・ペース調整 ${s.members.where((m) => m.flex.isNotEmpty).length}人', style: _mut),
+      ]),
+    ]);
+  }
+}

@@ -53,6 +53,12 @@ class _ScenarioPanelState extends State<ScenarioPanel> {
             FilledButton(onPressed: visitId == null ? null : () => c.gateVisit(visitId!), child: const Text('ゲートを通過')),
             OutlinedButton(onPressed: visitId == null ? null : () => c.appQrVisit(visitId!), child: const Text('アプリのQRで受付')),
           ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: visitId == null ? null : () => c.nearby(visitId!),
+            icon: const Icon(Icons.near_me_outlined, size: 18),
+            label: const Text('店舗付近を通過（来店検知）'),
+          ),
           h('会員管理システム（IF-02）'),
           DropdownButton<String>(isExpanded: true, value: memberId, items: live.map(item).toList(), onChanged: (v) => setState(() => memberId = v)),
           pair(OutlinedButton(onPressed: c.join, child: const Text('新規入会')),

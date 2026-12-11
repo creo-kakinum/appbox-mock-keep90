@@ -11,7 +11,7 @@ import 'models.dart';
 AppState? parseState(String raw) {
   try {
     final j = jsonDecode(raw) as Map<String, dynamic>;
-    if (j['v'] != 4) return null;
+    if (j['v'] != 5) return null;
     return AppState.fromJson(j);
   } catch (_) {
     return null;
@@ -31,7 +31,7 @@ abstract class StateRepository {
 }
 
 class LocalRepository implements StateRepository {
-  static const _key = 'keep90-state-v4';
+  static const _key = 'keep90-state-v5';
 
   @override
   String get label => 'この端末に保存';

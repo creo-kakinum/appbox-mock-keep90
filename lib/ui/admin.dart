@@ -98,6 +98,8 @@ class AdminApp extends StatelessWidget {
 
   Widget _pageBody(BuildContext context, String pg, Account a) {
     switch (pg) {
+      case 'effect':
+        return EffectPage(c: c);
       case 'dash':
         return DashPage(c: c, a: a, openMember: (m) => showMemberDetail(context, c, m));
       case 'classes':
@@ -331,6 +333,8 @@ Future<void> showMemberDetail(BuildContext context, AppController c, Member m) {
               Chip(visualDensity: VisualDensity.compact, label: Text('クーポン ${myCoupons(s, m).length}枚')),
               Chip(visualDensity: VisualDensity.compact, label: Text('クラス予約 ${s.resv.where((r) => r.mid == m.id && r.day >= s.today && r.status == '予約').length}件')),
               Chip(visualDensity: VisualDensity.compact, label: Text('バッジ ${badges(s, m).where((b) => b.$4).length}')),
+              if (m.plan != null) Chip(visualDensity: VisualDensity.compact, label: Text('予定：${planText(m.plan!)}')),
+              if (buddyOf(s, m) != null) Chip(visualDensity: VisualDensity.compact, label: Text('バディ：${buddyOf(s, m)!.$2.nick}さん')),
             ]),
             const SizedBox(height: 10),
             const Text('90日間の来店', style: TextStyle(fontWeight: FontWeight.w700)),
@@ -456,7 +460,7 @@ class _FollowState extends State<_Follow> {
                       riskChip(c, list[i].m),
                     ]),
                     Text(
-                        '最終来店 ${fmtDay(list[i].m.lastVisit)}・${list[i].gap}日途切れ／入会${list[i].since}日目${list[i].since <= 30 ? '（初月）' : ''}・${storeById(s, list[i].m.store).name}',
+                        '最終来店 ${fmtDay(list[i].m.lastVisit)}・${list[i].gap}日途切れ／入会${list[i].since}日目${list[i].since <= 30 ? '（初月）' : ''}・${storeById(s, list[i].m.store).name}${list[i].m.plan != null ? '・予定：${planText(list[i].m.plan!)}' : ''}${buddyOf(s, list[i].m) != null ? '・バディあり' : ''}',
                         style: _mut),
                     const SizedBox(height: 6),
                     Wrap(spacing: 6, runSpacing: 6, children: [
@@ -903,6 +907,7 @@ class _ProgramFormState extends State<_ProgramForm> {
   late final gap = TextEditingController(text: '${p.gap}');
   late final reward = TextEditingController(text: p.reward);
   late final lapse = TextEditingController(text: p.lapseText);
+  late final lapseB = TextEditingController(text: p.lapseTextB);
   late final comeback = TextEditingController(text: p.comebackText);
   late final tpl = TextEditingController(text: widget.c.s.templates.join('\n'));
 
@@ -933,6 +938,8 @@ class _ProgramFormState extends State<_ProgramForm> {
       const SizedBox(height: 10),
       TextField(controller: lapse, maxLines: 2, decoration: d('途切れ時の通知文（{name}は名）')),
       const SizedBox(height: 10),
+      TextField(controller: lapseB, maxLines: 2, decoration: d('途切れ時の通知文 B案（A/Bテスト。空欄ならテストしない）')),
+      const SizedBox(height: 10),
       TextField(controller: comeback, maxLines: 2, decoration: d('休会明けの案内文')),
       const SizedBox(height: 10),
       TextField(controller: tpl, maxLines: 4, decoration: d('声かけ文例（1行に1つ。{name}{staff}）')),
@@ -947,6 +954,7 @@ class _ProgramFormState extends State<_ProgramForm> {
             need: n(need, p.need),
             gap: n(gap, p.gap),
             lapseText: lapse.text,
+            lapseTextB: lapseB.text.trim(),
             reward: reward.text,
             comebackText: comeback.text,
           );

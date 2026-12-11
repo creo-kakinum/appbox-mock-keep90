@@ -25,6 +25,7 @@ class Program {
     required this.need,
     required this.gap,
     required this.lapseText,
+    this.lapseTextB = '',
     required this.reward,
     required this.comebackText,
   });
@@ -34,6 +35,7 @@ class Program {
   int need; // 90日達成に必要な週数
   int gap; // 途切れ判定の日数
   String lapseText;
+  String lapseTextB; // A/Bテスト用のB案（空ならテストしない）
   String reward;
   String comebackText;
 
@@ -44,6 +46,7 @@ class Program {
         'need': need,
         'gap': gap,
         'lapseText': lapseText,
+        'lapseTextB': lapseTextB,
         'reward': reward,
         'comebackText': comebackText,
       };
@@ -54,6 +57,7 @@ class Program {
         need: _i(j['need'], 10),
         gap: _i(j['gap'], 7),
         lapseText: _s(j['lapseText']),
+        lapseTextB: _s(j['lapseTextB']),
         reward: _s(j['reward']),
         comebackText: _s(j['comebackText']),
       );
@@ -75,8 +79,17 @@ class Member {
     this.deleted = false,
     this.pw,
     this.comebackReq,
-  })  : visits = visits ?? <int>[],
-        notif = notif ?? {'lapse': true, 'program': true, 'msg': true, 'comeback': true, 'class': true, 'info': true};
+    this.plan,
+    this.nick = '',
+    Map<int, int>? flex,
+    List<int>? prot,
+    List<int>? tUsed,
+    this.cheered,
+  })  : flex = flex ?? <int, int>{},
+        prot = prot ?? <int>[],
+        tUsed = tUsed ?? <int>[],
+        visits = visits ?? <int>[],
+        notif = notif ?? {'lapse': true, 'program': true, 'msg': true, 'comeback': true, 'class': true, 'info': true, 'plan': true, 'nearby': true, 'buddy': true};
   String id;
   String name;
   String store;
@@ -91,6 +104,12 @@ class Member {
   bool deleted;
   String? pw; // パスワードのハッシュ。null は初期パスワード
   int? comebackReq;
+  Plan? plan; // 来店予定の宣言
+  String nick; // バディ表示用のニックネーム
+  Map<int, int> flex; // 週番号 → ペースを落とした週の目標
+  List<int> prot; // おやすみチケットで守った週番号
+  List<int> tUsed; // おやすみチケットを使った月
+  int? cheered; // 最後にバディを応援した日
 
   int get lastVisit => visits.isEmpty ? join : visits.last;
   String get givenName {
@@ -113,6 +132,12 @@ class Member {
         'deleted': deleted,
         'pw': pw,
         'comebackReq': comebackReq,
+        'plan': plan?.toJson(),
+        'nick': nick,
+        'flex': flex.map((k, v) => MapEntry('$k', v)),
+        'prot': prot,
+        'tUsed': tUsed,
+        'cheered': cheered,
       };
   factory Member.fromJson(Map<String, dynamic> j) => Member(
         id: _s(j['id']),
@@ -130,6 +155,12 @@ class Member {
         deleted: _b(j['deleted']),
         pw: j['pw'] as String?,
         comebackReq: j['comebackReq'] == null ? null : _i(j['comebackReq']),
+        plan: j['plan'] == null ? null : Plan.fromJson(j['plan'] as Map<String, dynamic>),
+        nick: _s(j['nick']),
+        flex: (j['flex'] as Map<String, dynamic>? ?? {}).map((k, v) => MapEntry(int.parse(k), _i(v))),
+        prot: _l(j['prot']).map((e) => _i(e)).toList(),
+        tUsed: _l(j['tUsed']).map((e) => _i(e)).toList(),
+        cheered: j['cheered'] == null ? null : _i(j['cheered']),
       );
 }
 
@@ -145,6 +176,7 @@ class Notice {
     this.note = '',
     this.read = false,
     this.camp,
+    this.v,
   });
   int id;
   String mid;
@@ -156,9 +188,11 @@ class Notice {
   String note;
   bool read;
   int? camp; // 配信（キャンペーン）から送ったときの配信ID
+  String? v; // A/Bテストの案（A / B）
 
   Map<String, dynamic> toJson() => {
         'camp': camp,
+        'v': v,
         'id': id,
         'mid': mid,
         'day': day,
@@ -180,6 +214,7 @@ class Notice {
         note: _s(j['note']),
         read: _b(j['read']),
         camp: j['camp'] == null ? null : _i(j['camp']),
+        v: j['v'] as String?,
       );
 }
 
@@ -280,11 +315,19 @@ class AppState {
     this.ciid = 1,
     this.rvid = 1,
     this.cpid = 1,
+    List<Buddy>? buddies,
+    List<Map<String, dynamic>>? lapseLog,
+    List<Map<String, dynamic>>? followHist,
+    List<Map<String, dynamic>>? nearby,
   })  : coupons = coupons ?? <Coupon>[],
         issued = issued ?? <Issued>[],
         classes = classes ?? <ClassSlot>[],
         resv = resv ?? <Resv>[],
         campaigns = campaigns ?? <Campaign>[],
+        buddies = buddies ?? <Buddy>[],
+        lapseLog = lapseLog ?? <Map<String, dynamic>>[],
+        followHist = followHist ?? <Map<String, dynamic>>[],
+        nearby = nearby ?? <Map<String, dynamic>>[],
         termsLog = termsLog ?? {'1': '初版'},
         follow = follow ?? <FollowRec>[],
         notices = notices ?? <Notice>[],
@@ -320,9 +363,17 @@ class AppState {
   int ciid;
   int rvid;
   int cpid;
+  List<Buddy> buddies;
+  List<Map<String, dynamic>> lapseLog; // 途切れ通知の送信と再来店 {mid, day, v, back}
+  List<Map<String, dynamic>> followHist; // 過去の声かけと再来店 {day, method, result, ret}
+  List<Map<String, dynamic>> nearby; // 通りがかり通知と来店 {mid, day, back}
 
   Map<String, dynamic> toJson() => {
-        'v': 4,
+        'v': 5,
+        'buddies': buddies.map((e) => e.toJson()).toList(),
+        'lapseLog': lapseLog,
+        'followHist': followHist,
+        'nearby': nearby,
         'qrKey': qrKey,
         'coupons': coupons.map((e) => e.toJson()).toList(),
         'issued': issued.map((e) => e.toJson()).toList(),
@@ -385,6 +436,10 @@ class AppState {
       ciid: _i(j['ciid'], 1),
       rvid: _i(j['rvid'], 1),
       cpid: _i(j['cpid'], 1),
+      buddies: _l(j['buddies']).map((e) => Buddy.fromJson(m(e))).toList(),
+      lapseLog: _l(j['lapseLog']).map((e) => Map<String, dynamic>.from(m(e))).toList(),
+      followHist: _l(j['followHist']).map((e) => Map<String, dynamic>.from(m(e))).toList(),
+      nearby: _l(j['nearby']).map((e) => Map<String, dynamic>.from(m(e))).toList(),
     );
   }
 }
@@ -478,4 +533,26 @@ class Campaign {
         id: _i(j['id']), title: _s(j['title']), body: _s(j['body']), seg: _s(j['seg']), store: _s(j['store']), coupon: _s(j['coupon']),
         day: _i(j['day']), n: _i(j['n']), pushed: _i(j['pushed']), opened: _i(j['opened']), by: _s(j['by']),
       );
+}
+
+/// 来店予定の宣言（if-thenプラン）：days は 0=日曜〜6=土曜
+class Plan {
+  Plan({required this.days, required this.time, required this.trig});
+  List<int> days;
+  String time;
+  String trig;
+  Map<String, dynamic> toJson() => {'days': days, 'time': time, 'trig': trig};
+  factory Plan.fromJson(Map<String, dynamic> j) =>
+      Plan(days: _l(j['days']).map((e) => _i(e)).toList(), time: _s(j['time'], '19:00'), trig: _s(j['trig'], '仕事帰りに'));
+}
+
+/// バディ（2人1組）。last は最後に「2人で達成」の特典を出した週の開始日
+class Buddy {
+  Buddy({required this.a, required this.b, required this.day, this.last = -99});
+  String a;
+  String b;
+  int day;
+  int last;
+  Map<String, dynamic> toJson() => {'a': a, 'b': b, 'day': day, 'last': last};
+  factory Buddy.fromJson(Map<String, dynamic> j) => Buddy(a: _s(j['a']), b: _s(j['b']), day: _i(j['day']), last: _i(j['last'], -99));
 }

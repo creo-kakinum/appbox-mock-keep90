@@ -103,6 +103,22 @@ void main() {
     expect(badges(s, m).length, 9);
   });
 
+  test('差別化：来店予定・ペース調整・おやすみチケット・A/B振り分け', () {
+    final s = seedState('standard');
+    final m = s.members.first;
+    m.plan = Plan(days: [dowOf(s.today + 1)], time: '19:00', trig: '仕事帰りに');
+    s.today++;
+    nightlyBatch(s);
+    expect(s.notices.any((n) => n.mid == m.id && n.type == 'plan'), isTrue);
+    final ps = progState(s, m);
+    m.flex[ps.week] = 1;
+    expect(progState(s, m).thisGoal, 1);
+    m.prot.add(ps.week);
+    expect(progState(s, m).ok[ps.week], isTrue);
+    expect(zTest(30, 100, 45, 100) < .05, isTrue);
+    expect(s.buddies.isNotEmpty, isTrue);
+  });
+
   test('状態はJSONで保存・復元できる（データ取得先の差し替えに必要）', () {
     final s = seedState('goal');
     final r = AppState.fromJson(Map<String, dynamic>.from(s.toJson()));

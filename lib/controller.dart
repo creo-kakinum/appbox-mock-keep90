@@ -116,7 +116,7 @@ class AppController extends ChangeNotifier {
   String adminScreenId = '';
   CheckResult? lastCheck;
 
-  static const _localKey = 'keep90-local-v4';
+  static const _localKey = 'keep90-local-v5';
 
   Future<void> init() async {
     final p = await SharedPreferences.getInstance();
@@ -316,6 +316,23 @@ class AppController extends ChangeNotifier {
     addEvent(s, '${m.name} が入館（$how）${dup ? '（本日2回目）' : '→ 来店記録・スタンプ付与'}');
     if (ps.done && !dup) addEvent(s, '${m.name}：90日目標を達成、特典を表示');
     if (!dup) {
+      for (final x in s.lapseLog) {
+        if (x['mid'] == m.id && x['back'] == null && (x['day'] as int) >= s.today - 7) x['back'] = s.today;
+      }
+      for (final x in s.nearby) {
+        if (x['mid'] == m.id && x['day'] == s.today) x['back'] = true;
+      }
+      final bd = buddyOf(s, m);
+      if (bd != null && ps.inProgram && ps.thisWeek >= ps.thisGoal) {
+        final bps = progState(s, bd.$2);
+        final weekStart = s.today - (s.today - m.join) % 7;
+        if (bps.ok[bps.week] && bd.$1.last != weekStart) {
+          bd.$1.last = weekStart;
+          issueCoupon(s, m, 'C5', 'バディと2人で週目標を達成');
+          issueCoupon(s, bd.$2, 'C5', 'バディと2人で週目標を達成');
+          pushNotice(s, bd.$2, 'buddy', 'バディと2人で達成！', '${nickOf(s, m)}も今週の目標を達成しました。特典クーポンをどうぞ。');
+        }
+      }
       if (ps.inProgram && ps.thisWeek == ps.thisGoal) issueCoupon(s, m, 'C2', '週の目標を達成');
       if (ps.done) issueCoupon(s, m, 'C3', '90日目標を達成');
       for (final r in s.resv) {
@@ -358,6 +375,87 @@ class AppController extends ChangeNotifier {
     x.used = s.today;
     addLog(s, m.id, 'クーポン利用', c?.title ?? x.cid, '未使用', '使用済み');
     addEvent(s, '${m.name}：クーポン「${c?.title ?? ''}」を使用');
+    commit();
+  }
+
+  // ---------------- 差別化機能（会員アプリ） ----------------
+  void savePlan(Plan pl) {
+    final m = me!;
+    final before = m.plan == null ? '' : planText(m.plan!);
+    m.plan = pl;
+    addLog(s, m.id, '来店予定の宣言', planText(pl), before, '登録');
+    say('来店予定を決めました。予定の日の朝にお知らせします');
+    commit();
+  }
+
+  void clearPlan() {
+    final m = me!;
+    m.plan = null;
+    addLog(s, m.id, '来店予定の宣言', '', '', '取り消し');
+    commit();
+  }
+
+  void flexWeek() {
+    final m = me!;
+    final ps = progState(s, m);
+    m.flex[ps.week] = 1;
+    addLog(s, m.id, '週目標の調整', '第${ps.week + 1}週', '${ps.thisGoal}回', '1回');
+    addEvent(s, '${m.name}：今週はペースを落とす（目標1回）');
+    say('今週の目標を1回にしました。無理せず続けましょう');
+    commit();
+  }
+
+  void useTicket() {
+    final m = me!;
+    if (ticketsLeft(s, m) == 0) return;
+    final ps = progState(s, m);
+    m.tUsed.add(monthKey(s.today));
+    m.prot.add(ps.week);
+    addLog(s, m.id, 'おやすみチケット', '第${ps.week + 1}週', '', '使用');
+    addEvent(s, '${m.name}：おやすみチケットで第${ps.week + 1}週の達成を保護');
+    say('おやすみチケットを使いました。今週の達成は守られます');
+    commit();
+  }
+
+  void cheer() {
+    final m = me!;
+    final bd = buddyOf(s, m);
+    if (bd == null) return;
+    m.cheered = s.today;
+    pushNotice(s, bd.$2, 'buddy', 'バディから応援が届きました', '${nickOf(s, m)}から「今週も一緒にがんばろう！」');
+    addLog(s, m.id, 'バディ応援', bd.$2.id, '', '送信');
+    say('${bd.$2.nick}さんに応援を送りました');
+    commit();
+  }
+
+  void pairWith(Member x) {
+    final m = me!;
+    s.buddies.add(Buddy(a: m.id, b: x.id, day: s.today));
+    pushNotice(s, x, 'buddy', 'バディができました', '${nickOf(s, m)}とバディになりました。一緒に続けましょう！');
+    addLog(s, m.id, 'バディ登録', x.id, '', 'ペア');
+    addEvent(s, '${m.name} と ${x.name} がバディに');
+    say('${x.nick}さんとバディになりました');
+    commit();
+  }
+
+  // ---------------- 差別化機能（管理Web・操作パネル） ----------------
+  void nearby(String mid) {
+    final err = nearbyNotice(s, memberById(s, mid)!);
+    if (err.isNotEmpty) return say(err);
+    say('通りがかり通知を送りました');
+    commit();
+  }
+
+  void adoptB() {
+    final last = s.programs.last;
+    final a = last.lapseText;
+    final b = last.lapseTextB;
+    for (final p in s.programs) {
+      p.lapseText = b;
+      p.lapseTextB = '';
+    }
+    addLog(s, admin!.name, 'A/Bテスト結果の採用', '途切れ通知の文面', a, b);
+    say('B案を全会員の標準の文面にしました。次のB案はプログラム設定で登録できます');
     commit();
   }
 

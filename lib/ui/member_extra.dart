@@ -322,3 +322,271 @@ class BadgePage extends StatelessWidget {
     );
   }
 }
+
+void _push(BuildContext context, AppController c, String sid, Widget Function() page) {
+  c.memberScreenId = sid;
+  Navigator.of(context).push(MaterialPageRoute(builder: (_) => ListenableBuilder(listenable: c, builder: (_, __) => page())));
+}
+
+/// ホームの「来店予定」カード
+class PlanCard extends StatelessWidget {
+  const PlanCard({super.key, required this.c, required this.m});
+  final AppController c;
+  final Member m;
+  @override
+  Widget build(BuildContext context) {
+    final s = c.s;
+    final pl = m.plan;
+    if (pl == null) {
+      return Card(
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            const Text('来店予定を決めると続けやすくなります', style: TextStyle(fontWeight: FontWeight.w800)),
+            const SizedBox(height: 4),
+            const Text('「いつ・どのタイミングで行くか」を先に決めておくと、習慣になりやすいことがわかっています。', style: _mut),
+            const SizedBox(height: 10),
+            FilledButton(onPressed: () => _push(context, c, 'SCR-M15', () => PlanPage(c: c, m: m)), child: const Text('来店予定を立てる')),
+          ]),
+        ),
+      );
+    }
+    final pr = planRate(s, m);
+    final today = dowOf(s.today);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            const Expanded(child: Text('来店予定', style: TextStyle(fontWeight: FontWeight.w800))),
+            TextButton(onPressed: () => _push(context, c, 'SCR-M15', () => PlanPage(c: c, m: m)), child: const Text('変更')),
+          ]),
+          Text('「${planText(pl)}ジムへ行く」', style: const TextStyle(fontSize: 15)),
+          const SizedBox(height: 8),
+          Row(children: [
+            for (final d in const [1, 2, 3, 4, 5, 6, 0])
+              Expanded(
+                child: Container(
+                  height: 32,
+                  margin: const EdgeInsets.symmetric(horizontal: 2),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: pl.days.contains(d) ? _accent : null,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: d == today ? const Color(0xFF13171C) : (pl.days.contains(d) ? _accent : Colors.black12), width: d == today ? 2 : 1),
+                  ),
+                  child: Text(dowNames[d], style: TextStyle(fontWeight: FontWeight.w700, color: pl.days.contains(d) ? Colors.white : Colors.grey)),
+                ),
+              ),
+          ]),
+          if (pr != null && pr.$2 > 0)
+            Padding(padding: const EdgeInsets.only(top: 8), child: Text('直近4週の予定達成 ${pr.$1}/${pr.$2}回（${(pr.$1 * 100 / pr.$2).round()}%）', style: _mut)),
+        ]),
+      ),
+    );
+  }
+}
+
+/// ホームの「バディ」カード
+class BuddyCard extends StatelessWidget {
+  const BuddyCard({super.key, required this.c, required this.m});
+  final AppController c;
+  final Member m;
+  @override
+  Widget build(BuildContext context) {
+    final s = c.s;
+    final bd = buddyOf(s, m);
+    if (bd == null) {
+      return Card(
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            const Text('バディと一緒に続けよう', style: TextStyle(fontWeight: FontWeight.w800)),
+            const SizedBox(height: 4),
+            const Text('同じ時期に入会した仲間とペアを組み、お互いの進み具合を見ながら応援し合えます。名前ではなくニックネームで表示されます。', style: _mut),
+            const SizedBox(height: 10),
+            OutlinedButton(onPressed: () => _push(context, c, 'SCR-M16', () => BuddyPage(c: c, m: m)), child: const Text('バディを探す')),
+          ]),
+        ),
+      );
+    }
+    final mine = progState(s, m);
+    final other = progState(s, bd.$2);
+    Widget row(String name, ProgState p) => Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Row(children: [
+            SizedBox(width: 80, child: Text(name, style: const TextStyle(fontSize: 13))),
+            Expanded(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: LinearProgressIndicator(value: (p.thisWeek / math.max(1, p.thisGoal)).clamp(0.0, 1.0).toDouble(), minHeight: 10, color: _accent, backgroundColor: Colors.black12),
+              ),
+            ),
+            SizedBox(width: 44, child: Text('${p.thisWeek}/${p.thisGoal}', textAlign: TextAlign.right, style: const TextStyle(fontWeight: FontWeight.w700))),
+          ]),
+        );
+    final cheered = m.cheered == s.today;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            const Text('バディ', style: TextStyle(fontWeight: FontWeight.w800)),
+            const Spacer(),
+            Flexible(child: Text(nickOf(s, bd.$2), style: _mut, overflow: TextOverflow.ellipsis)),
+          ]),
+          row('あなた', mine),
+          row('${bd.$2.nick}さん', other),
+          const SizedBox(height: 8),
+          const Text('2人とも今週の目標を達成すると特典がもらえます', style: _mut),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: cheered ? null : c.cheer,
+            icon: const Icon(Icons.celebration_outlined, size: 18),
+            label: Text(cheered ? '今日は応援済みです' : '応援を送る'),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+class PlanPage extends StatefulWidget {
+  const PlanPage({super.key, required this.c, required this.m});
+  final AppController c;
+  final Member m;
+  @override
+  State<PlanPage> createState() => _PlanPageState();
+}
+
+class _PlanPageState extends State<PlanPage> {
+  late List<int> days = [...(widget.m.plan?.days ?? const [2, 4])];
+  late String time = widget.m.plan?.time ?? '19:00';
+  late String trig = widget.m.plan?.trig ?? triggers.first;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = widget.c;
+    final pl = Plan(days: days, time: time, trig: trig);
+    return Scaffold(
+      appBar: AppBar(title: const Text('来店予定を立てる')),
+      body: ListView(padding: const EdgeInsets.all(16), children: [
+        const Text('「いつ・どのタイミングで行くか」を決めておくと、迷わず行動に移せます。予定の日の朝にお知らせします。', style: _mut),
+        const SizedBox(height: 12),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('行く曜日', style: TextStyle(fontWeight: FontWeight.w700)),
+              const SizedBox(height: 8),
+              Wrap(spacing: 6, children: [
+                for (final d in const [1, 2, 3, 4, 5, 6, 0])
+                  FilterChip(
+                    label: Text(dowNames[d]),
+                    selected: days.contains(d),
+                    onSelected: (v) => setState(() {
+                      if (v) {
+                        days.add(d);
+                      } else {
+                        days.remove(d);
+                      }
+                    }),
+                  ),
+              ]),
+              const SizedBox(height: 10),
+              DropdownButtonFormField<String>(
+                initialValue: time,
+                decoration: const InputDecoration(labelText: '時間'),
+                items: [for (final t in planTimes) DropdownMenuItem(value: t, child: Text(t))],
+                onChanged: (v) => setState(() => time = v ?? time),
+              ),
+              const SizedBox(height: 10),
+              DropdownButtonFormField<String>(
+                initialValue: trig,
+                decoration: const InputDecoration(labelText: 'きっかけ'),
+                items: [for (final t in triggers) DropdownMenuItem(value: t, child: Text(t))],
+                onChanged: (v) => setState(() => trig = v ?? trig),
+              ),
+            ]),
+          ),
+        ),
+        Card(
+          color: _accent.withValues(alpha: .08),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('あなたの予定', style: _mut),
+              Text(days.isEmpty ? '曜日を選んでください' : '「${planText(pl)}ジムへ行く」', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+              Text('週${days.length}回（今週の目標 ${progState(c.s, widget.m).thisGoal}回）', style: _mut),
+            ]),
+          ),
+        ),
+        FilledButton(
+          onPressed: days.isEmpty
+              ? null
+              : () {
+                  c.savePlan(Plan(days: [...days], time: time, trig: trig));
+                  Navigator.pop(context);
+                },
+          child: const Text('この予定で決める'),
+        ),
+        if (widget.m.plan != null) ...[
+          const SizedBox(height: 8),
+          OutlinedButton(
+            onPressed: () {
+              c.clearPlan();
+              Navigator.pop(context);
+            },
+            child: const Text('予定をやめる'),
+          ),
+        ],
+      ]),
+    );
+  }
+}
+
+class BuddyPage extends StatelessWidget {
+  const BuddyPage({super.key, required this.c, required this.m});
+  final AppController c;
+  final Member m;
+  @override
+  Widget build(BuildContext context) {
+    final s = c.s;
+    final cands = s.members
+        .where((x) =>
+            x.id != m.id &&
+            x.status == '在籍' &&
+            !x.deleted &&
+            x.store == m.store &&
+            !isComparison(s, x) &&
+            buddyOf(s, x) == null &&
+            (x.join - m.join).abs() <= 21)
+        .take(6)
+        .toList();
+    return Scaffold(
+      appBar: AppBar(title: const Text('バディを探す')),
+      body: ListView(padding: const EdgeInsets.all(16), children: [
+        const Text('同じ店舗で、近い時期に入会した仲間です。ペアになると、お互いの今週の進み具合と応援が届きます。', style: _mut),
+        const SizedBox(height: 10),
+        if (cands.isEmpty) const Card(child: Padding(padding: EdgeInsets.all(14), child: Text('いま組める仲間がいません。', style: _mut))),
+        for (final x in cands)
+          Card(
+            child: ListTile(
+              title: Text('${x.nick}さん', style: const TextStyle(fontWeight: FontWeight.w700)),
+              subtitle: Builder(builder: (_) {
+                final p = progState(s, x);
+                return Text('${dayToDate(x.join).month}月入会・入会${p.since}日目・今週${p.thisWeek}回');
+              }),
+              trailing: FilledButton(
+                onPressed: () {
+                  c.pairWith(x);
+                  Navigator.pop(context);
+                },
+                child: const Text('ペアを組む'),
+              ),
+            ),
+          ),
+      ]),
+    );
+  }
+}
