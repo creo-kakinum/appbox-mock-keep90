@@ -96,6 +96,13 @@ label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
 .btns{display:grid;gap:8px;margin-top:10px}
 .stampfx{position:absolute;inset:0;z-index:10;display:grid;place-items:center;pointer-events:none;background:#0006}
 .stampfx div{width:180px;height:180px;border-radius:50%;border:8px solid var(--acc);color:var(--acc);background:#fff;display:grid;place-items:center;text-align:center;font-weight:900;font-size:22px;animation:pon .6s cubic-bezier(.2,1.6,.4,1) both}
+.lnk{display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:8px;text-align:left;font-weight:700}.lnk small{color:var(--mut);font-weight:500;font-size:12px}.lnk::after{content:'›';font-size:20px;color:var(--mut);margin-left:8px}
+.mrow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;margin-bottom:8px;min-height:62px;border-radius:16px}.mrow>span:first-child{flex:1;display:grid}.mrow small{color:var(--mut);font-weight:500}
+.steps{counter-reset:s;list-style:none;padding:0;margin:8px 0}.steps li{counter-increment:s;display:flex;gap:10px;margin-bottom:8px;line-height:1.6}.steps li::before{content:counter(s);flex:none;width:24px;height:24px;border-radius:50%;background:linear-gradient(135deg,#ff5a1f,#ff8a3d);color:#fff;font-weight:800;font-size:13px;display:grid;place-items:center}
+.stp{display:grid;grid-template-columns:repeat(auto-fit,minmax(80px,1fr));gap:8px}.stp>div{background:var(--bg);border-radius:14px;padding:8px;text-align:center}.stp b{display:block;font-size:22px}.stp button{min-height:32px;width:36px;padding:0;border-radius:50%;margin:2px}
+.demo{height:150px;border-radius:18px;background:linear-gradient(135deg,#13171c,#2b323c);display:grid;place-items:center;position:relative;overflow:hidden;margin-bottom:12px}.demo .tag{position:absolute;left:12px;top:10px;color:#fff;font-size:12px;font-weight:700;background:#ffffff22;border-radius:999px;padding:2px 10px}
+.demo .arm{transform-origin:left center;animation:push 2.4s ease-in-out infinite}@keyframes push{0%,100%{transform:scaleX(.55)}50%{transform:scaleX(1)}}.demo .ped{transform-origin:150px 105px;animation:spin 1.6s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.cats{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}.cats button{min-height:34px;border-radius:999px;font-size:13px;padding:0 12px}.cats button[aria-pressed=true]{background:var(--acc2);border-color:var(--acc);color:var(--acc)}
 .qm{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.qm button{display:grid;justify-items:start;text-align:left;min-height:64px;padding:10px 12px;border-radius:16px;gap:2px}.qm small{font-weight:500;color:var(--mut);font-size:12px}
 .pdays{display:flex;gap:6px}.pdays span,.pdays button{flex:1;min-height:34px;border-radius:10px;border:1px solid var(--line);display:grid;place-items:center;font-size:13px;font-weight:700;color:var(--mut);background:var(--card);padding:0}.pdays .on{background:var(--acc);border-color:var(--acc);color:#fff}.pdays .today{outline:2px solid var(--ink);outline-offset:1px}
 .back{min-height:36px;border:0;background:none;padding:0;color:var(--acc);margin-bottom:4px}
@@ -197,8 +204,8 @@ const rid=n=>{const a=new Uint8Array(n);crypto.getRandomValues(a);return [...a].
 const SUR=['山田','佐々木','高橋','伊藤','渡辺','中村','小林','加藤','吉田','山口','松本','井上','木村','林','清水','山崎','森','池田','橋本','阿部','石川','前田','藤田','岡田','長谷川','村上','近藤','坂本','遠藤','青木','西村','福田','太田','三浦','藤井'];
 const GIV=['葵','蓮','結衣','湊','陽菜','大翔','さくら','悠真','美咲','颯太','凛','蒼','芽依','陽向','結菜','樹','心春','律','杏','奏太','莉子','朝陽','紬','新','遥','匠','彩','翔'];
 const ROLES={trainer:'トレーナー',manager:'店長',hq:'本部担当',admin:'システム管理者'};
-const PERM={dash:['manager','hq'],effect:['manager','hq'],follow:['trainer','manager'],checkin:['trainer','manager'],classes:['trainer','manager'],campaign:['hq'],report:['manager','hq'],program:['hq'],cmp:['hq'],logs:['manager','hq','admin'],users:['admin']};
-const PAGES=[['dash','ダッシュボード','SCR-A11'],['effect','施策効果','SCR-A14'],['follow','フォロー対象一覧','SCR-A03'],['checkin','入館受付','SCR-A10'],['classes','クラス・予約','SCR-A12'],['campaign','配信・クーポン','SCR-A13'],['report','継続率レポート','SCR-A06'],['program','プログラム設定','SCR-A05'],['cmp','比較対象の設定','SCR-A07'],['logs','操作ログ','SCR-A08'],['users','利用者・権限・連携','SCR-A09']];
+const PERM={dash:['manager','hq'],effect:['manager','hq'],follow:['trainer','manager'],checkin:['trainer','manager'],classes:['trainer','manager'],campaign:['hq'],report:['manager','hq'],program:['hq'],cmp:['hq'],logs:['manager','hq','admin'],users:['admin'],inbox:['trainer','manager']};
+const PAGES=[['dash','ダッシュボード','SCR-A11'],['effect','施策効果','SCR-A14'],['follow','フォロー対象一覧','SCR-A03'],['checkin','入館受付','SCR-A10'],['classes','クラス・予約','SCR-A12'],['campaign','配信・クーポン','SCR-A13'],['report','継続率レポート','SCR-A06'],['program','プログラム設定','SCR-A05'],['cmp','比較対象の設定','SCR-A07'],['logs','操作ログ','SCR-A08'],['users','利用者・権限・連携','SCR-A09'],['inbox','会員からの報告・申請','SCR-A15']];
 const NTYPES=[['lapse','来店のお誘い'],['program','プログラムのお知らせ'],['msg','トレーナーからのメッセージ'],['comeback','休会明けのご案内'],['class','クラスのリマインド'],['info','お店からのお知らせ・クーポン'],['plan','来店予定のリマインド'],['nearby','近くを通ったときのお誘い'],['buddy','バディからの応援']];
 const TIPS=['まずは週2回、30分でOK。マシンの使い方はスタッフへ','有酸素10分＋ストレッチで体を慣らそう','筋肉痛は成長のサイン。軽めの日もカウントされます','同じ曜日・時間に通うと習慣になりやすい','記録を見返して1か月の変化を確認しよう','フリーウエイトに挑戦。フォームはトレーナーへ','忙しい週は15分だけでも来店を','体組成の変化より「続けた回数」を褒めよう','新しいクラスに1つ参加してみよう','後半戦。週の目標を1回上乗せしてみる？','仲間を作ると続く。スタッフに声をかけてみよう','90日まであと2週。ゴールが見えてきました','最終週。ここまで来たら習慣です'];
 const CLS=[['ヨガ','森'],['HIIT','佐藤'],['ピラティス','高橋'],['ボディパンプ','田中'],['ストレッチ','森'],['初心者マシン講習','佐藤'],['ZUMBA','小川'],['体幹トレーニング','鈴木']];
@@ -216,9 +223,20 @@ const CHECKS=[
 /* ---------- 初期データ ---------- */
 function isCmpSeed(St,m){return St.stores.find(x=>x.id===m.store).cmp}
 function newMember(id,name,store,join){return{id,name,store,join,status:'在籍',visits:[],notif:{lapse:true,program:true,msg:true,comeback:true,class:true,info:true,plan:true,nearby:true,buddy:true},pw:null,tel:String(1000+hash(id)%9000)}}
+const MACH=[
+ {id:'chest',name:'チェストプレス',part:'胸・腕',kg:15,steps:['座面の高さを、グリップが胸の中央に来るように合わせる','背中をシートにつけ、息を吐きながら前に押す','2秒かけてゆっくり戻す'],tip:'肩がすくまないように、胸を張ったまま押します'},
+ {id:'lat',name:'ラットプルダウン',part:'背中',kg:20,steps:['太ももをパッドで固定する','肩幅より広くバーを握り、胸に向かって引く','肘を下ろす意識で、ゆっくり戻す'],tip:'体を後ろに倒しすぎず、背中で引きます'},
+ {id:'leg',name:'レッグプレス',part:'脚・お尻',kg:40,steps:['足を肩幅で、プレートの中央に置く','かかとで押して脚を伸ばす（膝は伸ばし切らない）','ゆっくり戻し、膝が90度で止める'],tip:'膝がつま先より内側に入らないようにします'},
+ {id:'abd',name:'アブドミナル',part:'お腹',kg:10,steps:['胸の前のパッドを軽く持つ','おへそを覗き込むように背中を丸める','反動を使わずゆっくり戻す'],tip:'首ではなくお腹で丸める意識を持ちます'},
+ {id:'bike',name:'エアロバイク',part:'有酸素',kg:0,cardio:true,steps:['サドルを腰骨の高さに合わせる','会話ができる程度の強さでこぐ','10分から始め、慣れたら20〜30分'],tip:'筋トレの後に行うと脂肪が使われやすくなります'},
+ {id:'tread',name:'トレッドミル',part:'有酸素',kg:0,cardio:true,steps:['セーフティキーを服につける','時速4〜5kmのウォーキングから始める','傾斜を2〜3%にすると負荷が上がります'],tip:'手すりにつかまり続けないようにします'}];
+const RCATS=['マシンの故障','清掃・衛生','利用マナー','設備の要望','その他'];
+const REQO={'休会':['1か月','2か月','3か月'],'プラン変更':['平日昼プランへ','マンスリーへ','家族プランへ']};
+const mach=id=>MACH.find(x=>x.id===id)||MACH[0];
+const kgs=v=>Number.isInteger(+v)?String(+v):(+v).toFixed(1);
 function seed(sc){
   const r=rng(sc==='lapse'?7:42);
-  const S={v:5,rev:0,by:'',scenario:sc,today:0,termsVer:1,termsLog:{1:'初版'},cmpByMember:false,qrKey:rid(16),
+  const S={v:6,rev:0,by:'',scenario:sc,today:0,termsVer:1,termsLog:{1:'初版'},cmpByMember:false,qrKey:rid(16),
     stores:[{id:'S1',name:'渋谷店',cmp:false},{id:'S2',name:'池袋店',cmp:false},{id:'S3',name:'新宿店',cmp:true}],
     programs:[{ver:1,from:-999,goals:Array(13).fill(2),need:10,gap:7,lapseText:'{name}さん、最近お会いできていません。10分だけでも体を動かしに来ませんか？',lapseTextB:'{name}さん、今週の目標まであと少し！15分だけの来店でもスタンプがつきます。',reward:'プロテインドリンク1杯無料',comebackText:'休会明けまであと14日。復帰月は会費500円引きでお待ちしています。'}],
     templates:['{name}さん、こんにちは！最近いかがですか？ストレッチだけの来店も大歓迎です。','{name}さん、トレーナーの{staff}です。メニューを軽めに組み直したので、ご都合の良い日に声をかけてください。','{name}さん、今週の目標まであと少し！お待ちしています。'],
@@ -259,6 +277,7 @@ function seed(sc){
   S.followHist=[];const FR={'話せた・来店予定':.63,'話せた・様子見':.36,'不在・会えず':.19,'退会の意向あり':.07,'メッセージ送信':.31};for(let i=0;i<180;i++){const res=Object.keys(FR)[Math.floor(r()*5)];S.followHist.push({day:-10-Math.floor(r()*50),method:res==='メッセージ送信'?'アプリメッセージ':'対面',result:res,ret:r()<FR[res]})}
   S.nearby=[];for(let i=0;i<64;i++){const d=-2-Math.floor(r()*40),mm=S.members[Math.floor(r()*S.members.length)];S.nearby.push({mid:mm.id,day:d,back:r()<.24})}
   S.campaigns.push({id:S.cpid++,title:'年末年始の営業時間のお知らせ',body:'12/31〜1/3は10:00〜18:00の短縮営業です。',seg:'all',store:'',coupon:'',day:-6,n:212,pushed:198,opened:131,by:'田中 律子'});
+  seedReq(S,r);
   log(S,'システム','初期化',`シナリオ「${SCEN[sc]}」`,'','');
   return S;
 }
@@ -289,10 +308,10 @@ function ztest(a1,n1,a2,n2){if(!n1||!n2)return 1;const p=(a1+a2)/(n1+n2),se=Math
 function ev(t){S.events.unshift(`${fmt(S.today)} ${t}`);S.events.length=Math.min(S.events.length,60)}
 
 let S,LOC;
-const LKEY='keep90-local-v5',SKEY='keep90-state-v5';
+const LKEY='keep90-local-v5',SKEY='keep90-state-v6';
 function ld(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
 function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
-S=ld(SKEY);if(!S||S.v!==5)S=seed('standard');
+S=ld(SKEY);if(!S||S.v!==6)S=seed('standard');
 LOC=Object.assign({view:'m',m:{tab:'home'},a:{page:'follow'},offline:false,chat:{},checks:{},fbDone:{}},ld(LKEY)||{});
 const saveLoc=()=>sv(LKEY,LOC);
 
@@ -445,7 +464,7 @@ function renderMember(){
       t.innerHTML=`<nav class="tbar">${[['home','ホーム'],['card','会員証'],['coach','コーチ'],['bell','お知らせ'],['gear','設定']].map(([k,l])=>`<button data-act="mtab" data-v="${k}" aria-current="${L.tab===k}">${ic(k)}${l}${k==='bell'&&un?`<span class="badge">${un}</span>`:''}</button>`).join('')}</nav>`;
       const V={home:()=>{sid=m.status==='休会'?'SCR-M08':'SCR-M04';return homeView(m)},card:()=>{sid='SCR-M05';return cardView(m)},coach:()=>{sid='SCR-M10';return coachView(m)},bell:()=>{sid='SCR-M06';return bellView(m,my)},gear:()=>{sid='SCR-M07';return gearView(m)}};
       if(!V[L.tab])L.tab='home';h=V[L.tab]();
-      if(L.tab==='home'&&L.sub){const SV={plan:['SCR-M15',planView],buddy:['SCR-M16',buddyView],class:['SCR-M11',classView],coupon:['SCR-M12',couponView],crowd:['SCR-M13',crowdView],badge:['SCR-M14',badgeView]}[L.sub];if(SV){sid=SV[0];h=`<button class="back" data-act="msub" data-v="">‹ ホーム</button>`+SV[1](m)}}
+      if(L.tab==='home'&&L.sub){const SV={plan:['SCR-M15',planView],buddy:['SCR-M16',buddyView],class:['SCR-M11',classView],coupon:['SCR-M12',couponView],crowd:['SCR-M13',crowdView],badge:['SCR-M14',badgeView],train:['SCR-M17',trainView],mach:['SCR-M18',machView],body:['SCR-M19',bodyView],report:['SCR-M20',reportView],req:['SCR-M21',reqView]}[L.sub];if(SV){sid=SV[0];h=`<button class="back" data-act="msub" data-v="">‹ ホーム</button>`+SV[1](m)}}
       const nw=my.filter(n=>n.push&&n.id>(L.seenN||0));
       if(my.length&&Math.max(...my.map(n=>n.id))>(L.seenN||0)){L.seenN=Math.max(...my.map(n=>n.id));saveLoc()}
       if(nw.length&&L.perm==='granted'&&online())showPush(nw[0]);
@@ -488,9 +507,76 @@ function couponView(m){
   ${LOC.m.cpDlg?`<div class="ov"><div class="ovc"><b>このクーポンを使いますか？</b><p class="mut">受付でスタッフに画面を見せてから「使う」を押してください。使用後は元に戻せません。</p><div class="g2" style="grid-template-columns:1fr 1fr;gap:8px"><button data-act="cpNo">やめる</button><button class="pri" data-act="cpYes">使う</button></div></div></div>`:''}
   ${LOC.m.cpShow?(()=>{const x=S.issued.find(y=>y.id===LOC.m.cpShow),c=S.coupons.find(y=>y.id===x.cid);return `<div class="ov" style="background:var(--acc)"><div class="ovc" style="text-align:center"><div class="usedmark">使用済み</div><b style="font-size:18px">${esc(c.title)}</b><p class="mut">${fmt(x.used)} ${esc(LOC.m.cpTime||'')} ・${esc(m.name)}さん</p><div class="stripe"></div><div class="btns"><button data-act="cpClose">閉じる</button></div></div></div>`})():''}`;
 }
+/* ---------- 類似アプリの利用者要望から追加（トレーニング記録・マシンの使い方・体重・報告・休会/プラン変更の申請） ---------- */
+function lastW(mid,mc,before){let b=null;for(const w of S.workouts)if(w.mid===mid&&w.mach===mc&&(before==null||w.day<before)&&(!b||w.day>=b.day))b=w;return b}
+function bodyOf(mid){return S.body.filter(x=>x.mid===mid).sort((a,b)=>a.day-b.day)}
+function seedReq(S,r){
+  S.workouts=[];S.body=[];S.reports=[];S.requests=[];S.rpid=1;
+  const m1=S.members[0];let kg=64.8;
+  for(let d=m1.join;d<S.today;d+=4){kg-=.1+r()*.25;S.body.push({mid:m1.id,day:d,kg:+kg.toFixed(1),fat:+(27.5-(d-m1.join)*.05).toFixed(1)})}
+  for(const v of m1.visits.filter(v=>v<S.today))for(const id of ['chest','lat','leg'])S.workouts.push({mid:m1.id,day:v,mach:id,kg:mach(id).kg+Math.floor((v-m1.join)/10)*2.5,reps:10,sets:3});
+  const pool=S.members.filter(m=>m.status==='在籍'&&m.store!=='S3'&&m.id!=='M001');
+  [['マシンの故障','2番のトレッドミルのベルトが時々引っかかります'],['清掃・衛生','フリーウエイトエリアのプレートが床に置いたままでした'],['利用マナー','ベンチを長時間占有している方がいます'],['設備の要望','ストレッチマットをもう1枚増やしてほしいです']].forEach(([c,t],i)=>{const m=pool[(i*7+3)%pool.length];S.reports.push({id:S.rpid++,mid:m.id,store:m.store,day:S.today-1-i,cat:c,text:t,st:i<2?'未対応':'対応済み',reply:i<2?'':'ご報告ありがとうございます。対応いたしました。'})});
+  const rm=pool[11%pool.length];S.requests.push({id:S.rpid++,mid:rm.id,store:rm.store,day:S.today-1,kind:'休会',detail:'1か月',st:'受付待ち'});
+}
+function figSVG(c){return c?`<svg width="220" height="130" viewBox="0 0 220 130" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"><path d="M38 110h70M38 110V20" stroke="#ffffff40" stroke-width="8"/><circle cx="54" cy="24" r="12" fill="#fff" stroke="none"/><path d="M58 100 52 40M52 40l64 16"/><circle cx="150" cy="105" r="18" stroke="#ffffff40" stroke-width="3"/><g class="ped"><path d="M150 105l16 0" stroke="#ff8a3d" stroke-width="7"/></g><path d="M58 100l40-26 52 31" stroke="#ff8a3d"/></svg>`
+ :`<svg width="220" height="130" viewBox="0 0 220 130" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"><path d="M38 110h70M38 110V20" stroke="#ffffff40" stroke-width="8"/><circle cx="54" cy="24" r="12" fill="#fff" stroke="none"/><path d="M58 100 52 40M58 100h40l6 26"/><g class="arm"><path d="M52 54h100" stroke="#ff8a3d" stroke-width="7"/><path d="M152 38v32" stroke="#ff5a1f" stroke-width="8"/></g></svg>`}
+function trainView(m){
+  const tn=S.workouts.filter(w=>w.mid===m.id&&w.day===S.today).length,dn=new Set(S.workouts.filter(w=>w.mid===m.id).map(w=>w.day)).size;
+  return `<div class="h1">トレーニング</div><p class="mut">マシンを選ぶと、使い方と前回の記録が見られます。記録は自動で残ります。</p>
+  <div class="g2" style="grid-template-columns:1fr 1fr;gap:8px"><div class="card"><div class="mut">今日の記録</div><b class="num" style="font-size:28px">${tn}</b> 種目</div><div class="card"><div class="mut">記録した日</div><b class="num" style="font-size:28px">${dn}</b> 日</div></div>
+  ${MACH.map(mc=>{const l=lastW(m.id,mc.id),done=l&&l.day===S.today;return `<button class="mrow" data-act="mach" data-v="${mc.id}"><span><b>${mc.name}</b><small>${mc.part}</small></span>${done?'<span class="chip g">今日済み</span>':l&&!mc.cardio?`<span class="mut">前回 ${kgs(l.kg)}kg×${l.reps}</span>`:'<span class="chip a">はじめて</span>'}</button>`}).join('')}`;
+}
+function machView(m){
+  const L=LOC.m,mc=mach(L.mach),last=lastW(m.id,mc.id,S.today);
+  if(!L.wd||L.wd.id!==mc.id)L.wd={id:mc.id,kg:last?last.kg:mc.kg,reps:last?last.reps:(mc.cardio?15:10),sets:last?last.sets:(mc.cardio?1:3)};
+  const d=L.wd,hist=S.workouts.filter(w=>w.mid===m.id&&w.mach===mc.id).sort((a,b)=>b.day-a.day).slice(0,6);
+  const st=(k,l,val)=>`<div><span class="mut" style="font-size:12px">${l}</span><b class="num">${val}</b><button data-act="wd" data-v="${k}" data-d="-1" aria-label="${l}を減らす">−</button><button data-act="wd" data-v="${k}" data-d="1" aria-label="${l}を増やす" style="background:var(--acc2);border-color:var(--acc);color:var(--acc)">＋</button></div>`;
+  return `<div class="h1">${mc.name}</div><p class="mut">${mc.part}を鍛えるマシンです</p>
+  <div class="demo"><span class="tag">▶ 動きのイメージ</span>${figSVG(mc.cardio)}</div>
+  <div class="card"><b>使い方</b><ol class="steps">${mc.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol><p class="mut" style="background:#fff8ec;border-radius:12px;padding:10px;margin:0">💡 ${esc(mc.tip)}</p>${mc.cardio?'':`<p class="mut" style="margin:8px 0 0">はじめての方の目安：${kgs(mc.kg)}kg × 10回 × 3セット</p>`}</div>
+  <div class="card"><div class="row"><b>今日の記録</b>${last?`<span class="chip">前回 ${fmt(last.day)} ${mc.cardio?last.reps+'分':kgs(last.kg)+'kg×'+last.reps+'回'}</span>`:''}</div>
+  <div class="stp" style="margin-top:10px">${mc.cardio?'':st('kg','重さ kg',kgs(d.kg))}${st('reps',mc.cardio?'時間 分':'回数',d.reps)}${mc.cardio?'':st('sets','セット',d.sets)}</div>
+  ${last&&!mc.cardio&&d.kg>last.kg?'<p style="margin:8px 0 0"><span class="chip g">↗ 前回より重く！</span></p>':''}
+  <div class="g2" style="grid-template-columns:1fr 1fr;gap:8px;margin-top:12px"><button data-act="rest" id="restBtn">${restLeft>0?`休憩 あと${restLeft}秒`:'休憩タイマー 60秒'}</button><button class="pri" data-act="wlog">記録する</button></div></div>
+  ${hist.length?`<div class="card"><b>これまでの記録</b>${hist.map(w=>`<div class="row" style="margin-top:8px"><span class="mut">${fmt(w.day)}</span><span>${mc.cardio?w.reps+'分':`${kgs(w.kg)}kg × ${w.reps}回 × ${w.sets}セット`}</span></div>`).join('')}</div>`:''}`;
+}
+let restLeft=0,restT=0;
+function bodyView(m){
+  const b=bodyOf(m.id),last=b.length?b[b.length-1].kg:null,diff=b.length>1?last-b[0].kg:0;
+  let chart='<p class="mut" style="text-align:center;padding:40px 0">2回以上記録するとグラフが表示されます</p>';
+  if(b.length>1){const W=300,H=140,mn=Math.min(...b.map(x=>x.kg))-.5,mx=Math.max(...b.map(x=>x.kg))+.5,P=b.map((x,i)=>[W*i/(b.length-1),H-10-(H-20)*(x.kg-mn)/(mx-mn)]);
+    const d=P.map((p,i)=>i?`C${(P[i-1][0]+p[0])/2} ${P[i-1][1]} ${(P[i-1][0]+p[0])/2} ${p[1]} ${p[0]} ${p[1]}`:`M${p[0]} ${p[1]}`).join(' '),lp=P[P.length-1];
+    chart=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:150px" role="img" aria-label="体重の推移"><defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5a1f" stop-opacity=".22"/><stop offset="1" stop-color="#ff5a1f" stop-opacity="0"/></linearGradient></defs>${[0,1,2,3].map(i=>`<line x1="0" x2="${W}" y1="${10+(H-20)*i/3}" y2="${10+(H-20)*i/3}" stroke="#edeff2"/>`).join('')}<path d="${d} L${W} ${H} L0 ${H}Z" fill="url(#bg)"/><path d="${d}" fill="none" stroke="#ff5a1f" stroke-width="3" stroke-linecap="round"/><circle cx="${lp[0]}" cy="${lp[1]}" r="5" fill="#ff5a1f" stroke="#fff" stroke-width="2"/></svg><div class="row mut" style="font-size:12px"><span>${fmt(b[0].day)}</span><span>${fmt(b[b.length-1].day)}</span></div>`}
+  return `<div class="h1">体重・体脂肪</div><p class="mut">週に1回、同じ時間帯に測るのがおすすめです</p>
+  <div class="card"><div class="row"><div><div class="mut">いまの体重</div><b class="num" style="font-size:34px">${last==null?'--':last.toFixed(1)}</b> kg</div>${b.length>1?`<span class="chip ${diff<=0?'g':'a'}">入会から ${diff>0?'+':''}${diff.toFixed(1)}kg</span>`:''}</div>${chart}</div>
+  <form class="card" data-form="body"><b>今日の記録</b><div class="g2" style="grid-template-columns:1fr 1fr;gap:8px"><div><label for="bkg">体重（kg）</label><input id="bkg" inputmode="decimal" value="${last==null?'':last.toFixed(1)}" required></div><div><label for="bfat">体脂肪率（%・任意）</label><input id="bfat" inputmode="decimal"></div></div><div class="btns"><button class="pri">記録する</button></div><p class="mut" style="margin:6px 0 0;font-size:12px">体組成計やヘルスケアアプリとの連携は本番で対応予定です（モックでは手入力のみ）</p></form>`;
+}
+function reportView(m){
+  const L=LOC.m,cat=L.rcat||RCATS[0],mine=S.reports.filter(r=>r.mid===m.id);
+  return `<div class="h1">店舗に報告する</div><p class="mut">マシンの不具合や清掃、気になったことをスタッフに伝えられます。会員番号つきで届きます。</p>
+  <form class="card" data-form="report"><b>種類</b><div class="cats">${RCATS.map(c=>`<button type="button" data-act="rcat" data-v="${c}" aria-pressed="${c===cat}">${c}</button>`).join('')}</div><label for="rtext">内容</label><textarea id="rtext" rows="3" placeholder="例：3番のトレッドミルから異音がします" required></textarea><div class="btns"><button class="pri">送信する</button></div></form>
+  ${mine.length?`<h4>送った報告</h4>${mine.map(r=>`<div class="card"><div class="row"><span class="chip">${esc(r.cat)}</span><span class="chip ${r.st==='対応済み'?'g':'a'}">${r.st}</span></div><p style="margin:8px 0 2px">${esc(r.text)}</p><div class="mut">${fmt(r.day)}</div>${r.reply?`<p class="mut" style="background:var(--bg);border-radius:12px;padding:10px;margin:8px 0 0">🧑‍💼 ${esc(r.reply)}</p>`:''}</div>`).join('')}`:''}`;
+}
+function reqView(m){
+  const L=LOC.m,kind=L.rkind||'休会',det=REQO[kind].includes(L.rdet)?L.rdet:REQO[kind][0],mine=S.requests.filter(r=>r.mid===m.id),pend=mine.find(r=>r.st==='受付待ち');
+  return `<div class="h1">休会・プラン変更</div><p class="mut">店舗に行かなくても、アプリから申請できます。スタッフの確認後に反映され、お知らせが届きます。</p>
+  ${pend?`<div class="card" style="background:var(--acc2);border-color:var(--acc)"><div class="row"><div><b>${pend.kind}（${pend.detail}）を申請中</b><div class="mut">${fmt(pend.day)}に受付・店舗で確認中です</div></div><button data-act="qcancel" data-v="${pend.id}">取り消す</button></div></div>`:''}
+  <div class="card"><b>手続き</b><div class="cats">${Object.keys(REQO).map(k=>`<button data-act="rkind" data-v="${k}" aria-pressed="${k===kind}">${k}</button>`).join('')}</div><b>${kind==='休会'?'期間':'変更先'}</b><div class="cats">${REQO[kind].map(x=>`<button data-act="rdet" data-v="${x}" aria-pressed="${x===det}">${x}</button>`).join('')}</div>
+  <p class="mut">${kind==='休会'?'休会中は月500円（税込）です。休会中もアプリで記録・予約の確認ができ、いつでも復帰を申し込めます。':'変更は翌月1日から反映されます（モックの料金表示はありません）。'}</p><div class="btns"><button class="pri" data-act="qreq" ${pend?'disabled':''}>申請する</button></div></div>
+  ${mine.filter(r=>r.st!=='受付待ち').map(r=>`<div class="card row"><span>${r.kind}（${r.detail}）・${fmt(r.day)}</span><span class="chip ${r.st==='承認'?'g':'a'}">${r.st}</span></div>`).join('')}`;
+}
+function pInbox(a){
+  const mine=r=>!a.store||r.store===a.store,reqs=S.requests.filter(mine),reps=S.reports.filter(mine);
+  return `<h3>会員からの報告・申請</h3><p class="mut">${a.store?esc(store(a.store).name):'全店'}｜アプリから届いた休会・プラン変更の申請と、設備・清掃などの報告です。</p>
+  <div style="display:flex;gap:8px;margin-bottom:10px"><span class="chip a">受付待ちの申請 ${reqs.filter(r=>r.st==='受付待ち').length}件</span><span class="chip a">未対応の報告 ${reps.filter(r=>r.st==='未対応').length}件</span></div>
+  <h4>休会・プラン変更の申請</h4>${reqs.map(r=>`<div class="card row" style="flex-wrap:wrap"><div><b>${esc(mem(r.mid)?.name)}（${r.mid}）：${r.kind}・${r.detail}</b><div class="mut">${fmt(r.day)}申請・${esc(store(r.store).name)}</div></div>${r.st==='受付待ち'?`<span style="display:flex;gap:6px"><button data-act="qdec" data-v="${r.id}" data-ok="0">差し戻す</button><button class="pri" data-act="qdec" data-v="${r.id}" data-ok="1">承認</button></span>`:`<span class="chip ${r.st==='承認'?'g':''}">${r.st}</span>`}</div>`).join('')||'<p class="mut">申請はありません</p>'}
+  <h4>設備・清掃・マナーの報告</h4>${reps.map(r=>`<div class="card"><div class="row" style="flex-wrap:wrap"><span><span class="chip">${esc(r.cat)}</span> <span class="mut">${fmt(r.day)}・${esc(store(r.store).name)}・${r.mid}</span></span><span class="chip ${r.st==='未対応'?'a':'g'}">${r.st}</span></div><p style="margin:8px 0">${esc(r.text)}</p>${r.st==='未対応'?`<div class="row" style="gap:8px"><input id="rp${r.id}" placeholder="会員への回答（空欄なら定型文）" style="flex:1"><button class="pri" data-act="rreply" data-v="${r.id}">対応済みにして回答</button></div>`:`<p class="mut" style="margin:0">回答：${esc(r.reply)}</p>`}</div>`).join('')||'<p class="mut">報告はありません</p>'}`;
+}
 function crowdView(m){
   const h0=new Date().getHours(),now=crowd(m.store,h0),lv=crowdLv(now),mx=Math.max(...CROWD.map((_,h)=>crowd(m.store,h)),1);
   return `<div class="h1">混雑状況</div><div class="card"><div class="mut">${esc(store(m.store).name)}・現在（${h0}時台）</div><div class="row"><b style="font-size:26px">${lv[0]}</b><span class="mut">推定 ${now}人</span></div></div>
+  <div class="card"><b>ほかの店舗の混み具合</b>${S.stores.filter(x=>!x.cmp&&x.id!==m.store).map(x=>{const n=crowd(x.id,h0),l=crowdLv(n);return `<div class="row" style="margin-top:10px"><span>${esc(x.name)}</span><span><span class="chip ${l[1]}">${l[0]}</span> <b class="num">${n}人</b></span></div>`}).join('')}<p class="mut" style="margin:8px 0 0">会員は全店舗を利用できます。空いている店舗を選べます。</p></div>
   <div class="card"><b>時間帯ごとの混み具合（${fmt(S.today)}）</b><div class="hbars">${CROWD.map((_,h)=>h<6?'':`<div title="${h}時 約${crowd(m.store,h)}人"><i style="height:${Math.max(4,crowd(m.store,h)/mx*100)}%;${h===h0?'background:var(--acc)':''}"></i><span>${h%3===0?h:''}</span></div>`).join('')}</div><p class="mut" style="margin:6px 0 0">${h0<17?'19〜21時がもっとも混みます。空いている時間を狙うなら14〜16時がおすすめです。':'このあと22時以降は空いてきます。'}</p></div>`;
 }
 function badgeView(m){const b=badges(m);return `<div class="h1">バッジ</div><p class="mut">${b.filter(x=>x[3]).length}/${b.length} 獲得</p><div class="bdg">${b.map(x=>`<div class="${x[3]?'on':''}"><span>${x[3]?x[0]:'🔒'}</span><b>${x[1]}</b><small>${x[2]}</small></div>`).join('')}</div>`}
@@ -504,7 +590,7 @@ function homeView(m){
   <div class="card ring"><svg width="84" height="84" viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="34" fill="none" stroke="var(--soft)" stroke-width="9"/><circle cx="42" cy="42" r="34" fill="none" stroke="var(--acc)" stroke-width="9" stroke-linecap="round" stroke-dasharray="${C*pct} ${C}" transform="rotate(-90 42 42)"/><text x="42" y="47" text-anchor="middle" font-size="18" font-weight="800" fill="currentColor" font-family="Archivo">${Math.min(90,ps.since)}</text></svg>
   <div><div class="mut">90日プログラム</div><div style="font-weight:900;font-size:19px">${ps.inProg?`DAY ${ps.since} / 90`:'プログラム完了'}</div><div class="mut">達成 <b class="num" style="color:var(--ink)">${ps.okN}</b> 週 ／ 目標 ${ps.p.need} 週</div></div></div>`;
   {const cn=crowd(m.store,new Date().getHours()),lv=crowdLv(cn),cps=myCoupons(m).length,rv=S.resv.filter(r=>r.mid===m.id&&r.day>=S.today&&r.status==='予約').length,bd=badges(m);
-  h+=`<div class="qm"><button data-act="msub" data-v="class">クラス予約<small>${rv?`予約 ${rv}件`:'空きを見る'}</small></button><button data-act="msub" data-v="coupon">クーポン<small>${cps?`<b style="color:var(--acc)">${cps}枚</b> 使えます`:'なし'}</small></button><button data-act="msub" data-v="crowd">混雑状況<small><span class="chip ${lv[1]}">${lv[0]}</span></small></button><button data-act="msub" data-v="badge">バッジ<small>${bd.filter(b=>b[3]).length}/${bd.length} 獲得</small></button></div>`}
+  h+=`<div class="qm"><button data-act="msub" data-v="class">クラス予約<small>${rv?`予約 ${rv}件`:'空きを見る'}</small></button><button data-act="msub" data-v="coupon">クーポン<small>${cps?`<b style="color:var(--acc)">${cps}枚</b> 使えます`:'なし'}</small></button><button data-act="msub" data-v="crowd">混雑状況<small><span class="chip ${lv[1]}">${lv[0]}</span></small></button><button data-act="msub" data-v="badge">バッジ<small>${bd.filter(b=>b[3]).length}/${bd.length} 獲得</small></button><button data-act="msub" data-v="train">トレーニング<small>${(()=>{const n=S.workouts.filter(w=>w.mid===m.id&&w.day===S.today).length;return n?`今日 ${n}種目`:'マシンの使い方・記録'})()}</small></button><button data-act="msub" data-v="body">体重<small>${(()=>{const b=bodyOf(m.id);return b.length?b[b.length-1].kg.toFixed(1)+'kg':'記録する'})()}</small></button></div>`}
   if(ps.done)h+=`<div class="card reward"><div style="font-size:12px">90日目標 達成！</div><div style="font-size:20px;font-weight:900">${esc(ps.p.reward)}</div><div style="font-size:12px">受付でこの画面を見せてください</div></div>`;
   if(ps.inProg)h+=`<div class="card"><div class="row"><b>第${wk+1}週の目標</b><span class="chip ${cnt>=goal?'g':'a'}">${cnt>=goal?'達成':`あと${goal-cnt}回`}</span></div><div style="font-size:30px" class="num">${cnt}<small style="font-size:16px"> / ${goal} 回</small></div><div class="stamps">${days}</div><p class="mut" style="margin:10px 0 0">💡 ${esc(TIPS[wk])}</p>${cnt<goal&&!(m.prot||[]).includes(wk)?`<div class="g2" style="grid-template-columns:1fr 1fr;gap:6px;margin-top:10px">${!(m.flex&&m.flex[wk]!=null)&&goal>1?`<button data-act="flex" style="min-height:38px;font-size:12px">今週はペースを落とす</button>`:'<span></span>'}${ticketsLeft(m)?`<button data-act="ticket" style="min-height:38px;font-size:12px">おやすみチケット（残り1）</button>`:'<span class="mut" style="font-size:12px;align-self:center">今月のチケットは使用済み</span>'}</div>`:''}${(m.prot||[]).includes(wk)?'<p class="mut" style="margin:8px 0 0">🛡 おやすみチケットで今週の達成を守りました</p>':m.flex&&m.flex[wk]!=null?'<p class="mut" style="margin:8px 0 0">今週はペースを落として目標を1回にしています</p>':''}</div>`;
   {const pr=planRate(m);h+=m.plan?`<div class="card"><div class="row"><b>来店予定</b><button class="back" data-act="msub" data-v="plan" style="margin:0">変更</button></div><div style="font-size:15px;margin:4px 0 8px">「${esc(planText(m.plan))}ジムへ行く」</div><div class="pdays">${[1,2,3,4,5,6,0].map(d=>`<span class="${m.plan.days.includes(d)?'on':''} ${dt(S.today).getDay()===d?'today':''}">${DOWS[d]}</span>`).join('')}</div>${pr&&pr.n?`<div class="mut" style="margin-top:8px">直近4週の予定達成 <b style="color:var(--ink)">${pr.k}/${pr.n}回</b>（${Math.round(pr.k/pr.n*100)}%）</div>`:''}</div>`:`<div class="card" style="border-style:dashed"><b>来店予定を決めると続けやすくなります</b><p class="mut" style="margin:4px 0 8px">「いつ・どのタイミングで行くか」を先に決めておくと、習慣になりやすいことがわかっています。</p><button class="pri" data-act="msub" data-v="plan" style="width:100%">来店予定を立てる</button></div>`}
@@ -568,6 +654,7 @@ function gearView(m){
   return `<div class="h1">設定</div><div class="card"><b>通知の種類</b>${NTYPES.map(([k,l])=>`<div class="row" style="margin-top:10px"><span>${l}</span><input type="checkbox" class="sw" data-act="ntog" data-v="${k}" ${m.notif[k]!==false?'checked':''} aria-label="${l}"></div>`).join('')}</div>
   <div class="card"><div class="row"><span>通知の許可</span><b>${L.perm==='granted'?'オン':'オフ'}</b></div><div class="btns"><button data-act="${L.perm==='granted'?'permOff':'permOn'}">${L.perm==='granted'?'通知をオフにする':'通知をオンにする'}</button></div></div>
   <form class="card" data-form="mpw"><b>パスワードの変更</b><label for="pw1">現在のパスワード</label><input id="pw1" type="password" autocomplete="current-password" required><label for="pw2">新しいパスワード（4文字以上）</label><input id="pw2" type="password" autocomplete="new-password" minlength="4" required><p id="pwErr" style="color:var(--acc);margin:6px 0 0"></p><div class="btns"><button>変更する</button></div></form>
+  <div class="card"><b>手続き・お問い合わせ</b><button class="lnk" data-act="gosub" data-v="req">休会・プラン変更<small>アプリから申請できます</small></button><button class="lnk" data-act="gosub" data-v="report">店舗に報告する<small>故障・清掃・マナーなど</small></button></div>
   <div class="card"><div class="row"><span>利用規約・プライバシーポリシー</span><span class="mut">第${L.consentVer}版に同意済み</span></div></div>
   <div class="btns"><button data-act="mlogout">ログアウト</button><button data-act="delAsk" style="color:var(--acc)">アカウントを削除</button></div>
   ${L.delDlg?`<div class="ov"><div class="ovc"><b>アカウントを削除しますか？</b><p class="mut">来店記録・スタンプ・お知らせを含む個人データを30日以内に削除し、完了をお知らせします。会費の契約は店舗での手続きが必要です。</p><div class="g2" style="grid-template-columns:1fr 1fr;gap:8px"><button data-act="delNo">やめる</button><button class="pri" data-act="delYes">削除を申請</button></div></div></div>`:''}`;
@@ -611,7 +698,7 @@ function renderAdmin(){
     const pg=A.page;const allowed=PERM[pg]?.includes(a.role);
     h=`<nav class="anav"><div class="brand">KEEP<span>90</span> 管理</div>${PAGES.map(([k,l])=>`<button data-act="apage" data-v="${k}" aria-current="${pg===k}" class="${PERM[k].includes(a.role)?'':'lock'}">${PERM[k].includes(a.role)?'':'🔒 '}${l}</button>`).join('')}<div class="who">${esc(a.name)}<br>${ROLES[a.role]}${a.store?'・'+esc(store(a.store).name):''}<br><button data-act="alogout" style="color:#fff;padding:0;min-height:32px">ログアウト</button></div></nav><div class="amain">`;
     if(!allowed){sid='SCR-A99';h+=`<div class="deny"><div style="font-size:48px">🔒</div><h3>この画面を表示する権限がありません</h3><p class="mut">現在のロール：${ROLES[a.role]}。必要な場合はシステム管理者に依頼してください。</p></div>`}
-    else{sid=PAGES.find(x=>x[0]===pg)[2];h+=({effect:pEffect,dash:pDash,classes:pClasses,campaign:pCampaign,follow:pFollow,checkin:pCheckin,report:pReport,program:pProgram,cmp:pCmp,logs:pLogs,users:pUsers}[pg])(a)}
+    else{sid=PAGES.find(x=>x[0]===pg)[2];h+=({effect:pEffect,dash:pDash,classes:pClasses,campaign:pCampaign,follow:pFollow,checkin:pCheckin,report:pReport,program:pProgram,cmp:pCmp,logs:pLogs,users:pUsers,inbox:pInbox}[pg])(a)}
     h+='</div>';
   }
   el.innerHTML=h;aSid=sid;$('#aSid').textContent=sid;
@@ -811,6 +898,18 @@ document.addEventListener('click',e=>{
   case 'psave':{const pl=L.planDraft;const before=me.plan?planText(me.plan):'';me.plan={...pl,days:[...pl.days]};L.planDraft=null;L.sub='';log(S,me.id,'来店予定の宣言',planText(me.plan),before,'登録');save();toast('来店予定を決めました。予定の日の朝にお知らせします');break}
   case 'pclear':me.plan=null;L.planDraft=null;L.sub='';log(S,me.id,'来店予定の宣言','','','取り消し');save();break;
   case 'msub':L.sub=v;saveLoc();renderMember();$('#mBody').scrollTop=0;break;
+  case 'gosub':L.tab='home';L.sub=v;saveLoc();renderMember();$('#mBody').scrollTop=0;break;
+  case 'mach':L.mach=v;L.wd=null;L.sub='mach';saveLoc();renderMember();$('#mBody').scrollTop=0;break;
+  case 'wd':{const d=L.wd,st={kg:2.5,reps:1,sets:1}[v],x=+t.dataset.d;d[v]=Math.max(v==='kg'?0:1,+(d[v]+st*x).toFixed(1));saveLoc();renderMember();break}
+  case 'wlog':{const d=L.wd;S.workouts=S.workouts.filter(w=>!(w.mid===me.id&&w.day===S.today&&w.mach===d.id));S.workouts.push({mid:me.id,day:S.today,mach:d.id,kg:d.kg,reps:d.reps,sets:d.sets});toast(mach(d.id).name+'を記録しました');save();break}
+  case 'rest':clearInterval(restT);restLeft=60;restT=setInterval(()=>{restLeft--;const b=$('#restBtn');if(b)b.textContent=restLeft>0?`休憩 あと${restLeft}秒`:'休憩タイマー 60秒';if(restLeft<=0){clearInterval(restT);toast('休憩終了。次のセットへ')}},1000);t.textContent='休憩 あと60秒';break;
+  case 'rcat':L.rcat=v;saveLoc();renderMember();break;
+  case 'rkind':L.rkind=v;L.rdet=null;saveLoc();renderMember();break;
+  case 'rdet':L.rdet=v;saveLoc();renderMember();break;
+  case 'qreq':{const kind=L.rkind||'休会',det=REQO[kind].includes(L.rdet)?L.rdet:REQO[kind][0];if(S.requests.some(r=>r.mid===me.id&&r.st==='受付待ち'))return toast('受付待ちの申請があります');S.requests.unshift({id:S.rpid++,mid:me.id,store:me.store,day:S.today,kind,detail:det,st:'受付待ち'});ev(`${me.name} が${kind}を申請（${det}）`);toast(kind+'を申請しました。店舗の確認後にお知らせします');save();break}
+  case 'qcancel':S.requests=S.requests.filter(r=>!(r.id===+v&&r.st==='受付待ち'));toast('申請を取り消しました');save();break;
+  case 'qdec':{const r=S.requests.find(x=>x.id===+v),ok=t.dataset.ok==='1',m=mem(r.mid);r.st=ok?'承認':'差し戻し';if(m){if(ok&&r.kind==='休会'){m.status='休会';m.pauseEnd=S.today+30*(parseInt(r.detail)||1)}pushN(m,'info',`${r.kind}の申請について`,ok?`${r.kind}（${r.detail}）を承認しました。`:'申請内容を確認させてください。店舗スタッフにお声がけください。')}log(S,ac.name,r.kind+'申請',r.mid,'受付待ち',r.st);toast(ok?'承認しました':'差し戻しました');save();break}
+  case 'rreply':{const r=S.reports.find(x=>x.id===+v),txt=($('#rp'+v)?.value||'').trim();r.st='対応済み';r.reply=txt||'ご報告ありがとうございます。対応いたしました。';const m=mem(r.mid);if(m)pushN(m,'info','報告への回答が届きました',`「${r.cat}」：${r.reply}`);log(S,ac.name,'報告に回答',r.mid,'未対応','対応済み');toast('回答を送りました');save();break}
   case 'reserve':{const c=clsOf(v),d=+t.dataset.d;if(resvOf(c.id,d).length>=c.cap){toast('満席のため予約できません');return}if(S.resv.some(r=>r.mid===me.id&&r.day===d&&r.cls===c.id&&r.status!=='キャンセル'))return;S.resv.push({id:S.rvid++,cls:c.id,mid:me.id,day:d,status:'予約'});log(S,me.id,'クラス予約',`${fmt(d)} ${c.time} ${c.name}`,'','予約');ev(`${me.name}：${fmt(d)} ${c.time} ${c.name} を予約`);save();toast(`${fmt(d)} ${c.time} ${c.name} を予約しました`);break}
   case 'rcancel':{const r=S.resv.find(x=>x.id==v);r.status='キャンセル';const c=clsOf(r.cls);log(S,me.id,'クラス予約キャンセル',`${fmt(r.day)} ${c.time} ${c.name}`,'予約','キャンセル');save();toast('予約をキャンセルしました');break}
   case 'cpUse':L.cpDlg=+v;renderMember();break;
@@ -889,6 +988,8 @@ document.addEventListener('input',e=>{if(e.target.closest&&e.target.closest('[da
 document.addEventListener('submit',async e=>{
   e.preventDefault();const f=e.target.dataset.form,L=LOC.m,A=LOC.a;
   if(f==='coach'){const i=$('#coachIn');const q=i.value;i.value='';coachAsk(q)}
+  if(f==='body'){const me=mem(L.login),kg=parseFloat($('#bkg').value),fat=parseFloat($('#bfat').value);if(!(kg>=20&&kg<=250))return toast('体重を正しく入力してください');S.body=S.body.filter(x=>!(x.mid===me.id&&x.day===S.today));S.body.push({mid:me.id,day:S.today,kg,...(fat?{fat}:{})});toast('体重を記録しました');save();return}
+  if(f==='report'){const me=mem(L.login),txt=$('#rtext').value.trim(),cat=L.rcat||RCATS[0];if(!txt)return toast('内容を入力してください');S.reports.unshift({id:S.rpid++,mid:me.id,store:me.store,day:S.today,cat,text:txt,st:'未対応',reply:''});ev(`${me.name} から報告：${cat}`);toast('店舗に報告しました。対応状況はこの画面でわかります');save();return}
   if(f==='mlogin'){const id=$('#mid').value.trim().toUpperCase(),pw=$('#mpw').value,m=mem(id);
     const ok=m&&!m.deleted&&pw===(m.pw||'0000');
     if(!ok){L.err='会員番号またはパスワードが正しくありません';renderMember();return}
