@@ -30,19 +30,40 @@ label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
 </head>
 <body>
 <style>
-.hdr{position:sticky;top:0;z-index:50}.mockbar .sm{display:none}
-.mockbar{background:#13171c;color:#fff;display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:8px max(2vw,12px);font-size:13px}
-.mockbar b{background:var(--acc);padding:2px 8px;border-radius:6px;letter-spacing:.02em}
-.mockbar .sp{flex:1}.mockbar .sync{opacity:.8}
-.tabs{display:none;gap:6px;padding:8px 12px;background:var(--card);border-bottom:1px solid var(--line)}
-.tabs button{flex:1;min-height:40px;font-size:14px}.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.stage{display:grid;grid-template-columns:420px minmax(0,1fr) 340px;gap:20px;padding:20px max(2vw,12px);align-items:start;max-width:1800px;margin:auto}
-@media(max-width:1400px){.stage{grid-template-columns:420px minmax(0,1fr)}.panelwrap{grid-column:1/-1}}
-@media(max-width:960px){.mockbar{gap:8px;font-size:12px}.mockbar .lg,.mockbar .sp{display:none}.mockbar .sm{display:inline}.mockbar .sync{display:none}.tabs{display:flex}body .paneh{display:none}body .phone{padding:0;border-radius:0;box-shadow:none;background:none;height:calc(100dvh - 130px);min-height:520px;max-width:none}body .scr{border-radius:18px;border:1px solid var(--line)}body .sbar{display:none}body .fbb{bottom:86px;right:10px;min-height:38px;font-size:13px;padding:0 12px}.stage{display:block;padding:12px}.stage>section{display:none}.stage>section.on{display:block}}
+.hdr{position:sticky;top:0;z-index:50}
+.mockbar{background:#13171c;color:#fff;display:flex;gap:8px;align-items:center;flex-wrap:nowrap;height:46px;padding:0 max(1.5vw,10px);font-size:12px;overflow:hidden;white-space:nowrap}
+.mockbar>b{background:linear-gradient(135deg,#ff5a1f,#ff8a3d);padding:3px 8px;border-radius:6px;font-size:11px;letter-spacing:.03em;flex:none}
+.mockbar .mbx{display:flex;align-items:center;gap:4px;height:32px;padding:0 6px 0 9px;border-radius:10px;background:#ffffff14;border:1px solid #ffffff1f;color:#fff;flex:none;min-width:0}
+.mockbar .mbx svg{width:15px;height:15px;opacity:.7;flex:none}
+.mockbar select{background:transparent;color:#fff;border:0;font:700 12px/1 inherit;padding:0 2px;min-height:0;height:28px;max-width:170px;min-width:0;cursor:pointer;text-overflow:ellipsis}
+.mockbar select option{color:#13171c}
+.mockbar .mbx button{background:#ffffff1a;color:#fff;border:0;border-radius:7px;min-height:0;height:24px;padding:0 8px;font-size:11.5px;font-weight:800}
+.mockbar .mbx button:hover{background:#ffffff33}
+.mockbar .seg{display:none;gap:2px;padding:2px;border-radius:10px;background:#ffffff14;flex:none}
+.mockbar .seg button{min-height:0;height:28px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:#ffffffa0;font-size:12px;font-weight:800;display:flex;align-items:center;gap:5px}
+.mockbar .seg button[aria-pressed=true]{background:#fff;color:#13171c}.mockbar .seg svg{width:15px;height:15px}
+.mockbar .seg button[aria-pressed=true] svg{color:#ff5a1f}
+.mockbar .sp{flex:1;min-width:0}.mockbar .mbx.u-m,.mockbar .mbx.u-a{flex:0 1 auto}.mockbar .mbx.u-m select,.mockbar .mbx.u-a select{width:100%}
+.mockbar .scn{flex:none;min-height:0;height:32px;border-radius:10px;padding:0 12px;background:#ff5a1f2e;border:1px solid #ff5a1f80;color:#fff;font-size:12px;font-weight:800;display:flex;align-items:center;gap:5px}
+.mockbar .scn svg{width:15px;height:15px;color:#ff8a3d}
+.mockbar .dt{font-weight:800;padding:0 2px}
+.stage{display:grid;grid-template-columns:420px minmax(0,1fr);gap:20px;padding:20px max(2vw,12px);align-items:start;max-width:1500px;margin:auto}
+.panelwrap{position:fixed;top:46px;right:0;bottom:0;width:min(400px,100vw);z-index:70;background:var(--bg);box-shadow:-20px 0 50px #0004;padding:14px;overflow:auto;transform:translateX(105%);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+.panelwrap.open{transform:none}
+.pscrim{position:fixed;inset:46px 0 0 0;background:#0005;z-index:69;display:none}.pscrim.open{display:block}
+@media(max-width:960px){.mockbar .seg{display:flex}.mockbar .lbl,.mockbar .wide{display:none}.mockbar .mbx.u-a{display:none}body.va .mockbar .mbx.u-m{display:none}body.va .mockbar .mbx.u-a{display:flex}.mockbar select{max-width:110px}body .paneh{display:none}body .phone{padding:0;border-radius:0;box-shadow:none;background:none;height:calc(100dvh - 72px);min-height:520px;max-width:none}body .scr{border-radius:18px;border:1px solid var(--line)}body .sbar{display:none}.stage{display:block;padding:12px}#secM,#secA{display:none}body:not(.va) #secM,body.va #secA{display:block}}
+@media(max-width:420px){.mockbar{gap:5px;padding:0 6px}.mockbar .seg button{padding:0 8px}.mockbar .mbx{padding:0 4px 0 6px}.mockbar select{max-width:72px}.mockbar .scn{padding:0 9px}.mockbar .mbx .d7,.mockbar .mbx>svg{display:none}.mockbar>b{padding:3px 6px;font-size:10px}.mockbar .dt{font-size:11px}.mockbar .mbx button{padding:0 6px}}
 .paneh{display:flex;align-items:baseline;gap:8px;margin:0 0 10px;font-size:13px;color:var(--mut)}.paneh h2{margin:0;font-size:17px;color:var(--ink)}
 </style>
-<header class="hdr"><div class="mockbar" role="status"><b>モック版</b><span class="lg">架空の模擬データのみ。実在の個人情報は入力しないでください</span><span class="sm">架空データのみ・実在の個人情報は入力禁止</span><span class="sp"></span><span class="sync" id="sync">ローカル保存</span><span>現在日 <span class="num" id="today"></span></span></div>
-<nav class="tabs" id="tabs"><button data-act="view" data-v="m" aria-pressed="true">会員アプリ</button><button data-act="view" data-v="a" aria-pressed="false">管理Web</button><button data-act="view" data-v="p" aria-pressed="false">操作パネル</button></nav></header>
+<header class="hdr"><div class="mockbar" role="toolbar" aria-label="モック操作">
+<b title="架空の模擬データのみ。実在の個人情報は入力しないでください">モック版</b>
+<div class="seg" id="tabs"><button data-act="view" data-v="m" aria-pressed="true" title="会員アプリ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg><span class="lbl">会員アプリ</span></button><button data-act="view" data-v="a" aria-pressed="false" title="管理Web"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span class="lbl">管理Web</span></button></div>
+<label class="mbx u-m" title="会員アプリのユーザーを切り替える"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><select id="mbM" aria-label="会員を切り替える"></select></label>
+<label class="mbx u-a" title="管理Webのスタッフを切り替える"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="15" rx="2"/><circle cx="9" cy="12" r="2.5"/><path d="M14 11h4M14 15h3"/></svg><select id="mbA" aria-label="スタッフを切り替える"></select></label>
+<span class="sp"></span>
+<div class="mbx" title="業務日。ボタンで日付を進め、夜間処理を実行します"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span class="dt" id="today"></span><button data-act="adv" data-v="1">+1日</button><button class="d7" data-act="adv" data-v="7">+7日</button></div>
+<button class="scn" data-act="panel" aria-expanded="false" aria-controls="secP"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span class="wide">シナリオ</span></button>
+</div></header>
 
 <main class="stage">
 <style>
@@ -97,7 +118,7 @@ label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
 </style>
 <section id="secM" class="on" aria-label="会員アプリ">
 <div class="paneh"><h2>会員アプリ</h2><span id="mSid"></span></div>
-<div class="phone"><div class="scr" id="mScr"><div class="sbar"><span class="num" id="clock">9:41</span><span>5G ▮▮▮</span></div><div class="mstrip">モック版 ─ 架空データ</div><div class="push" id="push"></div><div class="mbody" id="mBody"></div><div id="mTab"></div></div></div>
+<div class="phone"><div class="scr" id="mScr"><div class="sbar"><span class="num" id="clock">9:41</span><span>5G ▮▮▮</span></div><div class="push" id="push"></div><div class="mbody" id="mBody"></div><div id="mTab"></div></div></div>
 </section>
 
 <style>
@@ -149,10 +170,11 @@ td.r,th.r{text-align:right;white-space:nowrap}
 .modal .box{background:var(--card);border-radius:18px;padding:18px;width:100%;max-width:460px;max-height:90vh;overflow:auto}
 </style>
 <section id="secP" class="panelwrap" aria-label="シナリオ操作パネル">
-<div class="paneh"><h2>シナリオ操作パネル</h2><span>SCR-P01（テスト用・本番ビルドには含めない）</span></div>
+<div class="row" style="margin-bottom:10px"><div><b style="font-size:17px">シナリオ操作</b><div class="mut" style="font-size:12px">SCR-P01・テスト用（本番ビルドには含めない）</div></div><button data-act="panel" aria-label="閉じる" style="min-height:36px;width:36px;padding:0;border-radius:50%">✕</button></div>
 <div class="pn" id="panel"></div>
 </section>
 </main>
+<div class="pscrim" data-act="panel"></div>
 <div class="toast" id="toast"></div>
 <div class="sms" id="sms" data-act="sms" role="status"></div>
 <div id="modal"></div>
@@ -277,7 +299,7 @@ const saveLoc=()=>sv(LKEY,LOC);
 /* ---------- 共有・AI・ダウンロード ---------- */
 let db=null,saveT=null,AI=null,DL=null,FB=[];
 function save(){S.rev++;S.by=CLIENT;sv(SKEY,S);render()}
-function setSync(t){$('#sync').textContent=t}
+function setSync(t){}
 setTimeout(()=>setSync('この端末に保存'),0);
 
 /* AIの応答（モック）：状況に合わせた回答を、考える間と文字が流れる演出つきで表示する。実際のAIは呼び出さない */
@@ -748,9 +770,17 @@ function render(remote){
   $('#today').textContent=fmt(S.today);
   const f=document.activeElement;const inMember=f&&f.closest('#mBody form')&&/INPUT/.test(f.tagName);
   if(!(remote&&inMember))renderMember();if(!(remote&&busy()))renderAdmin();renderPanel();
+  if(LOC.view==='p')LOC.view='m';
   document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===LOC.view));
-  ['m','a','p'].forEach(v=>$('#sec'+v.toUpperCase()).classList.toggle('on',LOC.view===v));
+  document.body.classList.toggle('va',LOC.view==='a');
+  renderBar();
 }
+function renderBar(){
+  const mm=S.members.filter(m=>!m.deleted&&!isCmp(m)),me=LOC.m.login;
+  const sm=$('#mbM');if(document.activeElement!==sm)sm.innerHTML=`<option value="" ${me?'':'selected'}>未ログイン</option>`+mm.map(m=>`<option value="${m.id}" ${m.id===me?'selected':''}>${m.id} ${esc(m.name)}${m.status==='在籍'?'':'（'+m.status+'）'}</option>`).join('')+`<option value="__fresh">― 初回起動の状態にする</option>`;
+  const sa=$('#mbA'),au=LOC.a.mfaOk?LOC.a.user:'';if(document.activeElement!==sa)sa.innerHTML=`<option value="" ${au?'':'selected'}>未ログイン</option>`+S.accounts.map(a=>`<option value="${a.email}" ${a.email===au?'selected':''}>${esc(a.name)}（${ROLES[a.role]}）</option>`).join('')+`<option value="__out">― ログアウト</option>`;
+}
+function togglePanel(on){const p=$('#secP'),o=on??!p.classList.contains('open');p.classList.toggle('open',o);document.querySelector('.pscrim').classList.toggle('open',o);document.querySelector('.mockbar .scn').setAttribute('aria-expanded',o)}
 function modal(h){$('#modal').innerHTML=h?`<div class="modal" role="dialog" aria-modal="true"><div class="box">${h}</div></div>`:''}
 function confirmBox(text,act){modal(`<b>${text}</b><div class="g2" style="grid-template-columns:1fr 1fr;margin-top:14px;gap:8px"><button data-act="mclose">キャンセル</button><button class="pri" data-act="${act}">実行する</button></div>`)}
 const fill=(tpl,m,ac)=>tpl.replaceAll('{name}',given(m)).replaceAll('{staff}',ac.name.split(' ')[0]);
@@ -766,6 +796,7 @@ document.addEventListener('click',e=>{
   const me=mem(L.login),ac=acc();
   switch(a){
   case 'view':LOC.view=v;saveLoc();render();break;
+  case 'panel':togglePanel();break;
   case 'consent':if(!$('#agree').checked){toast('同意のチェックを入れてください');return}L.consentVer=S.termsVer;saveLoc();if(me){log(S,me.id,'規約同意','第'+S.termsVer+'版','','同意');save()}else render();break;
   case 'permAsk':askNotif();break;
   case 'permOn':L.permAsked=true;askNotif();break;
@@ -848,7 +879,9 @@ document.addEventListener('click',e=>{
   case 'pfresh':LOC={...LOC,m:{tab:'home'},a:{page:'follow'},offline:false,chat:{}};saveLoc();render();toast('この端末のアプリを初回起動の状態に戻しました');break;
   }
 });
-document.addEventListener('change',e=>{const t=e.target;if(t.id==='ptime'&&LOC.m.planDraft){LOC.m.planDraft.time=t.value;renderMember()}if(t.id==='ptrig'&&LOC.m.planDraft){LOC.m.planDraft.trig=t.value;renderMember()}
+document.addEventListener('change',e=>{const t=e.target;
+  if(t.id==='mbM'){const v=t.value;t.blur();if(v==='__fresh'){LOC={...LOC,m:{tab:'home'},chat:{}};toast('初回起動の状態にしました')}else if(v){const L=LOC.m;L.login=v;L.seenN=Math.max(0,...S.notices.filter(n=>n.mid===v).map(n=>n.id));L.seenV=null;L.tab='home';L.sub=null;if(!L.consentVer)L.consentVer=S.termsVer;if(!L.permAsked){L.permAsked=true;L.perm='granted'}toast(`${mem(v).name}さんに切り替えました`)}else{LOC.m.login=null}LOC.view='m';saveLoc();render();return}
+  if(t.id==='mbA'){const v=t.value;t.blur();const A=LOC.a;if(v==='__out'||!v){LOC.a={page:'follow',lastEmail:A.lastEmail}}else{const a=S.accounts.find(x=>x.email===v);A.user=a.email;A.mfaOk=true;A.err='';A.code=null;A.page=Object.keys(PERM).find(k=>PERM[k].includes(a.role));$('#sms').classList.remove('on');toast(`${a.name}（${ROLES[a.role]}）に切り替えました`)}LOC.view='a';saveLoc();render();return}if(t.id==='ptime'&&LOC.m.planDraft){LOC.m.planDraft.time=t.value;renderMember()}if(t.id==='ptrig'&&LOC.m.planDraft){LOC.m.planDraft.trig=t.value;renderMember()}
   if(t.dataset.act==='role'){const x=S.accounts[t.dataset.v];log(S,acc().name,'権限変更',x.email,ROLES[x.role],ROLES[t.value]);x.role=t.value;save()}
 
 });

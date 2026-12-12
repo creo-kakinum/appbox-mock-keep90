@@ -836,6 +836,12 @@ class AppController extends ChangeNotifier {
   }
 
   void loginAs(String mid) {
+    // モックの切替では、同意・通知許可がまだなら済ませた状態にして、すぐホームを確認できるようにする
+    if (local.consentVer == 0) local.consentVer = s.termsVer;
+    if (!local.permAsked) {
+      local.permAsked = true;
+      local.perm = 'granted';
+    }
     local.login = mid;
     local.seenNotice = s.notices.where((n) => n.mid == mid).fold<int>(0, (a, n) => math.max(a, n.id));
     local.seenVisits = null;
