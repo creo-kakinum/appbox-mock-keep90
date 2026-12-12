@@ -600,6 +600,25 @@ class AppController extends ChangeNotifier {
     return true;
   }
 
+  /// モック専用：上部バーからスタッフを切り替える（パスワード・確認コードを省略）
+  void staffAs(String email) {
+    Account? a;
+    for (final x in s.accounts) {
+      if (x.email == email) a = x;
+    }
+    if (a == null) return;
+    adminError = '';
+    lastCheck = null;
+    sms.value = null;
+    local
+      ..adminUser = a.email
+      ..mfaOk = true
+      ..code = null
+      ..adminPage = pagePerm.keys.firstWhere((k) => pagePerm[k]!.contains(a!.role));
+    saveLocal();
+    notifyListeners();
+  }
+
   void adminLogout() {
     local
       ..adminUser = null

@@ -5,9 +5,10 @@ import 'package:flutter/material.dart';
 import '../controller.dart';
 import '../engine.dart';
 import '../models.dart';
+import 'ds.dart';
 
-const _accent = Color(0xFFFF5A1F);
-const _mut = TextStyle(fontSize: 13, color: Colors.grey);
+const _accent = K.ember;
+const _mut = T.cap;
 const _badgeIcons = {
   '初来店': Icons.directions_walk,
   '3回来店': Icons.local_fire_department,
@@ -23,6 +24,32 @@ const _badgeIcons = {
 String _hhmm() {
   final n = DateTime.now();
   return '${n.hour.toString().padLeft(2, '0')}:${n.minute.toString().padLeft(2, '0')}';
+}
+
+/// サブ画面の共通の枠（淡い背景・大きな見出し）
+class _Sub extends StatelessWidget {
+  const _Sub({required this.title, required this.children, this.lead});
+  final String title;
+  final String? lead;
+  final List<Widget> children;
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: K.bg,
+      appBar: AppBar(
+        backgroundColor: K.bg,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        leading: IconButton(icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20), onPressed: () => Navigator.pop(context)),
+      ),
+      body: ListView(padding: const EdgeInsets.fromLTRB(18, 0, 18, 28), children: [
+        Text(title, style: T.h1),
+        if (lead != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(lead!, style: T.body.copyWith(fontSize: 13))),
+        const SizedBox(height: 16),
+        ...children,
+      ]),
+    );
+  }
 }
 
 /// ホームのクイックメニュー（クラス予約・クーポン・混雑状況・バッジ）
@@ -44,45 +71,34 @@ class QuickMenu extends StatelessWidget {
     final cn = crowd(s, m.store, DateTime.now().hour);
     final bd = badges(s, m);
     Widget tile(IconData icon, Color col, String t, String sub, VoidCallback onTap, {bool strong = false}) => Expanded(
-          child: Card(
-            margin: const EdgeInsets.all(4),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(20),
-              onTap: onTap,
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Row(children: [
-                  Container(
-                    width: 38,
-                    height: 38,
-                    decoration: BoxDecoration(color: col.withValues(alpha: .14), borderRadius: BorderRadius.circular(12)),
-                    child: Icon(icon, color: col, size: 20),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(t, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
-                      Text(sub,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 12, color: strong ? _accent : Colors.grey, fontWeight: strong ? FontWeight.w700 : null)),
-                    ]),
-                  ),
-                ]),
-              ),
-            ),
+          child: SoftCard(
+            margin: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.all(14),
+            onTap: onTap,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                IconTile(icon, color: col, size: 38),
+                const Spacer(),
+                if (strong) Container(width: 8, height: 8, decoration: const BoxDecoration(color: K.ember, shape: BoxShape.circle)),
+              ]),
+              const SizedBox(height: 12),
+              Text(t, style: T.title),
+              Text(sub, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: strong ? K.ember : K.mut, fontWeight: strong ? FontWeight.w800 : FontWeight.w500)),
+            ]),
           ),
         );
-    return Column(children: [
+    return Padding(padding: const EdgeInsets.only(bottom: 4), child: Column(children: [
       Row(children: [
         tile(Icons.event_available, const Color(0xFF2F80ED), 'クラス予約', rv > 0 ? '予約 $rv件' : '空きを見る', () => _open(context, () => ClassPage(c: c, m: m), 'SCR-M11')),
+        const SizedBox(width: 10),
         tile(Icons.confirmation_number_outlined, _accent, 'クーポン', cps > 0 ? '$cps枚 使えます' : 'なし', () => _open(context, () => CouponPage(c: c, m: m), 'SCR-M12'), strong: cps > 0),
       ]),
       Row(children: [
         tile(Icons.groups_outlined, const Color(0xFF16A34A), '混雑状況', crowdLabel(cn), () => _open(context, () => CrowdPage(c: c, m: m), 'SCR-M13')),
+        const SizedBox(width: 10),
         tile(Icons.emoji_events_outlined, const Color(0xFFD97706), 'バッジ', '${bd.where((b) => b.$4).length}/${bd.length} 獲得', () => _open(context, () => BadgePage(c: c, m: m), 'SCR-M14')),
       ]),
-      const SizedBox(height: 8),
-    ]);
+    ]));
   }
 }
 
@@ -94,9 +110,7 @@ class ClassPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = c.s;
     final now = _hhmm();
-    return Scaffold(
-      appBar: AppBar(title: const Text('クラス予約')),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
+    return _Sub(title: 'クラス予約', children: [
         Text('${storeById(s, m.store).name}のクラスを7日先まで予約できます。前日にお知らせします。', style: _mut),
         for (var d = s.today; d < s.today + 7; d++) ...[
           if (classesOn(s, m.store, d).isNotEmpty)
@@ -113,9 +127,12 @@ class ClassPage extends StatelessWidget {
               }
               final left = cl.cap - rs.length;
               final past = d == s.today && cl.time.compareTo(now) < 0;
-              return Card(
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: mine != null ? _accent : Colors.black12)),
+              return SoftCard(
+                margin: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                color: mine != null ? K.emberSoft : null,
                 child: ListTile(
+                  leading: IconTile(Icons.self_improvement, color: mine != null ? K.ember : K.blue, size: 40),
                   title: Text('${cl.time}  ${cl.name}', style: const TextStyle(fontWeight: FontWeight.w700)),
                   subtitle: Text('${cl.coach}・${mine != null ? (mine.status == '出席' ? '出席済み' : '予約済み') : left > 0 ? '残り$left枠' : '満席'}'),
                   trailing: mine != null
@@ -128,8 +145,7 @@ class ClassPage extends StatelessWidget {
               );
             }),
         ],
-      ]),
-    );
+      ]);
   }
 }
 
@@ -193,25 +209,36 @@ class CouponPage extends StatelessWidget {
     final s = c.s;
     final cps = myCoupons(s, m);
     final used = s.issued.where((x) => x.mid == m.id && x.used != null).toList().reversed.take(5).toList();
-    return Scaffold(
-      appBar: AppBar(title: const Text('クーポン')),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
-        if (cps.isEmpty) const Card(child: Padding(padding: EdgeInsets.all(14), child: Text('使えるクーポンはありません。週の目標を達成するともらえます。', style: _mut))),
+    return _Sub(title: 'クーポン', children: [
+        if (cps.isEmpty) const SoftCard(child: Padding(padding: EdgeInsets.zero, child: Text('使えるクーポンはありません。週の目標を達成するともらえます。', style: _mut))),
         for (final x in cps)
           Builder(builder: (_) {
             final cp = couponById(s, x.cid);
             return Container(
-              margin: const EdgeInsets.only(bottom: 10),
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(border: Border.all(color: _accent, width: 2), borderRadius: BorderRadius.circular(16)),
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(gradient: K.emberGrad, borderRadius: BorderRadius.circular(20), boxShadow: [BoxShadow(color: K.ember.withValues(alpha: .3), blurRadius: 14, offset: const Offset(0, 6))]),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Row(children: [
-                  Expanded(child: Text(cp?.title ?? '', style: const TextStyle(fontWeight: FontWeight.w700))),
-                  Text('${fmtDay(x.exp)}まで', style: _mut),
+                  const Icon(Icons.confirmation_number_rounded, color: Colors.white),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(cp?.title ?? '', style: T.h2.copyWith(color: Colors.white))),
                 ]),
-                Text(cp?.desc ?? '', style: _mut),
-                const SizedBox(height: 8),
-                FilledButton(onPressed: () => _use(context, x), child: const Text('使う')),
+                const SizedBox(height: 4),
+                Text(cp?.desc ?? '', style: const TextStyle(color: Colors.white70, fontSize: 13)),
+                const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: Divider(color: Colors.white30, height: 1)),
+                Row(children: [
+                  Text('${fmtDay(x.exp)}まで有効', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12)),
+                  const Spacer(),
+                  Pressable(
+                    onTap: () => _use(context, x),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 10),
+                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(999)),
+                      child: const Text('使う', style: TextStyle(color: K.ember, fontWeight: FontWeight.w900)),
+                    ),
+                  ),
+                ]),
               ]),
             );
           }),
@@ -220,8 +247,7 @@ class CouponPage extends StatelessWidget {
           const Text('使用済み', style: TextStyle(fontWeight: FontWeight.w700)),
           for (final x in used) Text('${fmtDay(x.used!)} ${couponById(s, x.cid)?.title ?? ''}', style: _mut),
         ],
-      ]),
-    );
+      ]);
   }
 }
 
@@ -236,25 +262,23 @@ class CrowdPage extends StatelessWidget {
     final now = crowd(s, m.store, h0);
     final vals = [for (var h = 6; h < 24; h++) crowd(s, m.store, h)];
     final mx = math.max(1, vals.reduce(math.max));
-    return Scaffold(
-      appBar: AppBar(title: const Text('混雑状況')),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
-        Card(
+    return _Sub(title: '混雑状況', children: [
+        SoftCard(
           child: Padding(
-            padding: const EdgeInsets.all(14),
+            padding: EdgeInsets.zero,
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('${storeById(s, m.store).name}・現在（$h0時台）', style: _mut),
               Row(children: [
-                Text(crowdLabel(now), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
+                Text(crowdLabel(now), style: T.display),
                 const Spacer(),
-                Text('推定 $now人', style: _mut),
+                Row(crossAxisAlignment: CrossAxisAlignment.end, children: [Text('$now', style: nf(30, color: K.ink)), const Padding(padding: EdgeInsets.only(bottom: 3, left: 2), child: Text('人', style: T.cap))]),
               ]),
             ]),
           ),
         ),
-        Card(
+        SoftCard(
           child: Padding(
-            padding: const EdgeInsets.all(14),
+            padding: EdgeInsets.zero,
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('時間帯ごとの混み具合（${fmtDay(s.today)}）', style: const TextStyle(fontWeight: FontWeight.w700)),
               const SizedBox(height: 10),
@@ -267,9 +291,9 @@ class CrowdPage extends StatelessWidget {
                         Container(
                           height: 100 * vals[i] / mx + 4,
                           margin: const EdgeInsets.symmetric(horizontal: 1.5),
-                          decoration: BoxDecoration(color: i + 6 == h0 ? _accent : Colors.black12, borderRadius: BorderRadius.circular(3)),
+                          decoration: BoxDecoration(gradient: i + 6 == h0 ? K.emberGrad : null, color: i + 6 == h0 ? null : const Color(0xFFE6E8EC), borderRadius: BorderRadius.circular(4)),
                         ),
-                        SizedBox(height: 16, child: Text((i + 6) % 3 == 0 ? '${i + 6}' : '', style: const TextStyle(fontSize: 10, color: Colors.grey))),
+                        SizedBox(height: 16, child: Text((i + 6) % 3 == 0 ? '${i + 6}' : '', style: const TextStyle(fontSize: 10, color: K.mut))),
                       ]),
                     ),
                 ]),
@@ -278,8 +302,7 @@ class CrowdPage extends StatelessWidget {
             ]),
           ),
         ),
-      ]),
-    );
+      ]);
   }
 }
 
@@ -290,9 +313,7 @@ class BadgePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final b = badges(c.s, m);
-    return Scaffold(
-      appBar: AppBar(title: const Text('バッジ')),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
+    return _Sub(title: 'バッジ', children: [
         Text('${b.where((x) => x.$4).length}/${b.length} 獲得', style: _mut),
         const SizedBox(height: 8),
         GridView.count(
@@ -308,18 +329,17 @@ class BadgePage extends StatelessWidget {
                 opacity: x.$4 ? 1 : .45,
                 child: Container(
                   padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(border: Border.all(color: x.$4 ? _accent : Colors.black12), borderRadius: BorderRadius.circular(14)),
+                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), boxShadow: x.$4 ? K.shadow(.06) : null),
                   child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    Icon(x.$4 ? (_badgeIcons[x.$2] ?? Icons.emoji_events) : Icons.lock_outline, size: 30, color: x.$4 ? _accent : Colors.grey),
+                    Container(width: 48, height: 48, margin: const EdgeInsets.only(bottom: 6), decoration: BoxDecoration(shape: BoxShape.circle, gradient: x.$4 ? K.emberGrad : null, color: x.$4 ? null : const Color(0xFFEDEEF1)), child: Icon(x.$4 ? (_badgeIcons[x.$2] ?? Icons.emoji_events) : Icons.lock_outline, size: 24, color: x.$4 ? Colors.white : K.mut)),
                     Text(x.$2, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13), textAlign: TextAlign.center),
-                    Text(x.$3, style: const TextStyle(fontSize: 10, color: Colors.grey), textAlign: TextAlign.center),
+                    Text(x.$3, style: const TextStyle(fontSize: 10, color: K.mut), textAlign: TextAlign.center),
                   ]),
                 ),
               ),
           ],
         ),
-      ]),
-    );
+      ]);
   }
 }
 
@@ -338,24 +358,24 @@ class PlanCard extends StatelessWidget {
     final s = c.s;
     final pl = m.plan;
     if (pl == null) {
-      return Card(
+      return SoftCard(
         child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: EdgeInsets.zero,
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             const Text('来店予定を決めると続けやすくなります', style: TextStyle(fontWeight: FontWeight.w800)),
             const SizedBox(height: 4),
             const Text('「いつ・どのタイミングで行くか」を先に決めておくと、習慣になりやすいことがわかっています。', style: _mut),
             const SizedBox(height: 10),
-            FilledButton(onPressed: () => _push(context, c, 'SCR-M15', () => PlanPage(c: c, m: m)), child: const Text('来店予定を立てる')),
+            PrimaryButton('来店予定を立てる', icon: Icons.schedule_rounded, onPressed: () => _push(context, c, 'SCR-M15', () => PlanPage(c: c, m: m))),
           ]),
         ),
       );
     }
     final pr = planRate(s, m);
     final today = dowOf(s.today);
-    return Card(
+    return SoftCard(
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: EdgeInsets.zero,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             const Expanded(child: Text('来店予定', style: TextStyle(fontWeight: FontWeight.w800))),
@@ -371,11 +391,12 @@ class PlanCard extends StatelessWidget {
                   margin: const EdgeInsets.symmetric(horizontal: 2),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: pl.days.contains(d) ? _accent : null,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: d == today ? const Color(0xFF13171C) : (pl.days.contains(d) ? _accent : Colors.black12), width: d == today ? 2 : 1),
+                    gradient: pl.days.contains(d) ? K.emberGrad : null,
+                    color: pl.days.contains(d) ? null : const Color(0xFFF4F5F7),
+                    borderRadius: BorderRadius.circular(10),
+                    border: d == today ? Border.all(color: K.ink, width: 2) : null,
                   ),
-                  child: Text(dowNames[d], style: TextStyle(fontWeight: FontWeight.w700, color: pl.days.contains(d) ? Colors.white : Colors.grey)),
+                  child: Text(dowNames[d], style: TextStyle(fontWeight: FontWeight.w700, color: pl.days.contains(d) ? Colors.white : K.mut)),
                 ),
               ),
           ]),
@@ -397,15 +418,15 @@ class BuddyCard extends StatelessWidget {
     final s = c.s;
     final bd = buddyOf(s, m);
     if (bd == null) {
-      return Card(
+      return SoftCard(
         child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: EdgeInsets.zero,
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             const Text('バディと一緒に続けよう', style: TextStyle(fontWeight: FontWeight.w800)),
             const SizedBox(height: 4),
             const Text('同じ時期に入会した仲間とペアを組み、お互いの進み具合を見ながら応援し合えます。名前ではなくニックネームで表示されます。', style: _mut),
             const SizedBox(height: 10),
-            OutlinedButton(onPressed: () => _push(context, c, 'SCR-M16', () => BuddyPage(c: c, m: m)), child: const Text('バディを探す')),
+            GhostButton('バディを探す', icon: Icons.people_alt_outlined, onPressed: () => _push(context, c, 'SCR-M16', () => BuddyPage(c: c, m: m))),
           ]),
         ),
       );
@@ -419,19 +440,21 @@ class BuddyCard extends StatelessWidget {
             Expanded(
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(4),
-                child: LinearProgressIndicator(value: (p.thisWeek / math.max(1, p.thisGoal)).clamp(0.0, 1.0).toDouble(), minHeight: 10, color: _accent, backgroundColor: Colors.black12),
+                child: LinearProgressIndicator(value: (p.thisWeek / math.max(1, p.thisGoal)).clamp(0.0, 1.0).toDouble(), minHeight: 10, color: _accent, backgroundColor: const Color(0xFFF0F1F4)),
               ),
             ),
             SizedBox(width: 44, child: Text('${p.thisWeek}/${p.thisGoal}', textAlign: TextAlign.right, style: const TextStyle(fontWeight: FontWeight.w700))),
           ]),
         );
     final cheered = m.cheered == s.today;
-    return Card(
+    return SoftCard(
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: EdgeInsets.zero,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
-            const Text('バディ', style: TextStyle(fontWeight: FontWeight.w800)),
+            const IconTile(Icons.people_alt_rounded, color: K.violet, size: 32),
+            const SizedBox(width: 10),
+            const Text('バディ', style: T.h2),
             const Spacer(),
             Flexible(child: Text(nickOf(s, bd.$2), style: _mut, overflow: TextOverflow.ellipsis)),
           ]),
@@ -440,11 +463,7 @@ class BuddyCard extends StatelessWidget {
           const SizedBox(height: 8),
           const Text('2人とも今週の目標を達成すると特典がもらえます', style: _mut),
           const SizedBox(height: 8),
-          OutlinedButton.icon(
-            onPressed: cheered ? null : c.cheer,
-            icon: const Icon(Icons.celebration_outlined, size: 18),
-            label: Text(cheered ? '今日は応援済みです' : '応援を送る'),
-          ),
+          GhostButton(cheered ? '今日は応援済みです' : '応援を送る', icon: Icons.celebration_outlined, color: K.ember, onPressed: cheered ? null : c.cheer),
         ]),
       ),
     );
@@ -468,14 +487,12 @@ class _PlanPageState extends State<PlanPage> {
   Widget build(BuildContext context) {
     final c = widget.c;
     final pl = Plan(days: days, time: time, trig: trig);
-    return Scaffold(
-      appBar: AppBar(title: const Text('来店予定を立てる')),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
+    return _Sub(title: '来店予定を立てる', children: [
         const Text('「いつ・どのタイミングで行くか」を決めておくと、迷わず行動に移せます。予定の日の朝にお知らせします。', style: _mut),
         const SizedBox(height: 12),
-        Card(
+        SoftCard(
           child: Padding(
-            padding: const EdgeInsets.all(14),
+            padding: EdgeInsets.zero,
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               const Text('行く曜日', style: TextStyle(fontWeight: FontWeight.w700)),
               const SizedBox(height: 8),
@@ -510,10 +527,10 @@ class _PlanPageState extends State<PlanPage> {
             ]),
           ),
         ),
-        Card(
-          color: _accent.withValues(alpha: .08),
+        SoftCard(
+          color: K.emberSoft,
           child: Padding(
-            padding: const EdgeInsets.all(14),
+            padding: EdgeInsets.zero,
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               const Text('あなたの予定', style: _mut),
               Text(days.isEmpty ? '曜日を選んでください' : '「${planText(pl)}ジムへ行く」', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
@@ -521,27 +538,24 @@ class _PlanPageState extends State<PlanPage> {
             ]),
           ),
         ),
-        FilledButton(
+        PrimaryButton(
+          'この予定で決める',
+          icon: Icons.check_rounded,
           onPressed: days.isEmpty
               ? null
               : () {
                   c.savePlan(Plan(days: [...days], time: time, trig: trig));
                   Navigator.pop(context);
                 },
-          child: const Text('この予定で決める'),
         ),
         if (widget.m.plan != null) ...[
           const SizedBox(height: 8),
-          OutlinedButton(
-            onPressed: () {
-              c.clearPlan();
-              Navigator.pop(context);
-            },
-            child: const Text('予定をやめる'),
-          ),
+          GhostButton('予定をやめる', onPressed: () {
+            c.clearPlan();
+            Navigator.pop(context);
+          }),
         ],
-      ]),
-    );
+      ]);
   }
 }
 
@@ -563,15 +577,16 @@ class BuddyPage extends StatelessWidget {
             (x.join - m.join).abs() <= 21)
         .take(6)
         .toList();
-    return Scaffold(
-      appBar: AppBar(title: const Text('バディを探す')),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
+    return _Sub(title: 'バディを探す', children: [
         const Text('同じ店舗で、近い時期に入会した仲間です。ペアになると、お互いの今週の進み具合と応援が届きます。', style: _mut),
         const SizedBox(height: 10),
-        if (cands.isEmpty) const Card(child: Padding(padding: EdgeInsets.all(14), child: Text('いま組める仲間がいません。', style: _mut))),
+        if (cands.isEmpty) const SoftCard(child: Padding(padding: EdgeInsets.zero, child: Text('いま組める仲間がいません。', style: _mut))),
         for (final x in cands)
-          Card(
+          SoftCard(
+            margin: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.symmetric(vertical: 6),
             child: ListTile(
+              leading: Avatar(x.nick, size: 40),
               title: Text('${x.nick}さん', style: const TextStyle(fontWeight: FontWeight.w700)),
               subtitle: Builder(builder: (_) {
                 final p = progState(s, x);
@@ -586,7 +601,6 @@ class BuddyPage extends StatelessWidget {
               ),
             ),
           ),
-      ]),
-    );
+      ]);
   }
 }
