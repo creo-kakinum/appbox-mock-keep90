@@ -440,3 +440,98 @@ class EffectPage extends StatelessWidget {
     ]);
   }
 }
+
+// ---------- 会員からの報告・申請（類似アプリの利用者要望から追加） ----------
+class InboxPage extends StatefulWidget {
+  const InboxPage({super.key, required this.c, required this.a});
+  final AppController c;
+  final Account a;
+  @override
+  State<InboxPage> createState() => _InboxPageState();
+}
+
+class _InboxPageState extends State<InboxPage> {
+  final replies = <int, TextEditingController>{};
+  @override
+  void dispose() {
+    for (final x in replies.values) {
+      x.dispose();
+    }
+    super.dispose();
+  }
+
+  bool _mine(Map<String, dynamic> r) => widget.a.store.isEmpty || r['store'] == widget.a.store;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = widget.c;
+    final s = c.s;
+    final reqs = s.requests.where(_mine).toList();
+    final reps = s.reports.where(_mine).toList();
+    final openReq = reqs.where((r) => r['st'] == '受付待ち').length;
+    final openRep = reps.where((r) => r['st'] == '未対応').length;
+    return _page([
+      _title('会員からの報告・申請', '${widget.a.store.isNotEmpty ? storeById(s, widget.a.store).name : '全店'}｜アプリから届いた休会・プラン変更の申請と、設備・清掃などの報告です。'),
+      Wrap(spacing: 8, children: [
+        Chip(avatar: const Icon(Icons.assignment_outlined, size: 16), label: Text('受付待ちの申請 $openReq件')),
+        Chip(avatar: const Icon(Icons.report_gmailerrorred_rounded, size: 16), label: Text('未対応の報告 $openRep件')),
+      ]),
+      const SizedBox(height: 10),
+      const Text('休会・プラン変更の申請', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+      const SizedBox(height: 6),
+      if (reqs.isEmpty) const Padding(padding: EdgeInsets.all(8), child: Text('申請はありません', style: _mut)),
+      for (final r in reqs)
+        Card(
+          child: ListTile(
+            leading: Icon(r['kind'] == '休会' ? Icons.pause_circle_outline : Icons.swap_horiz_rounded, color: _accent),
+            title: Text('${memberById(s, r['mid'] as String)?.name ?? r['mid']}（${r['mid']}）：${r['kind']}・${r['detail']}', style: const TextStyle(fontWeight: FontWeight.w700)),
+            subtitle: Text('${fmtDay(r['day'] as int)}申請・${storeById(s, r['store'] as String).name}', style: _mut),
+            trailing: r['st'] == '受付待ち'
+                ? Wrap(spacing: 6, children: [
+                    OutlinedButton(onPressed: () => c.decideRequest(r['id'] as int, false), child: const Text('差し戻す')),
+                    FilledButton(onPressed: () => c.decideRequest(r['id'] as int, true), child: const Text('承認')),
+                  ])
+                : Chip(label: Text(r['st'] as String)),
+          ),
+        ),
+      const SizedBox(height: 14),
+      const Text('設備・清掃・マナーの報告', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+      const SizedBox(height: 6),
+      if (reps.isEmpty) const Padding(padding: EdgeInsets.all(8), child: Text('報告はありません', style: _mut)),
+      for (final r in reps)
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Chip(visualDensity: VisualDensity.compact, label: Text(r['cat'] as String)),
+                const SizedBox(width: 8),
+                Expanded(child: Text('${fmtDay(r['day'] as int)}・${storeById(s, r['store'] as String).name}・${r['mid']}', style: _mut)),
+                Chip(
+                  visualDensity: VisualDensity.compact,
+                  backgroundColor: r['st'] == '未対応' ? _accent.withValues(alpha: .12) : null,
+                  label: Text(r['st'] as String, style: TextStyle(color: r['st'] == '未対応' ? _accent : null)),
+                ),
+              ]),
+              const SizedBox(height: 6),
+              Text(r['text'] as String, style: const TextStyle(fontSize: 15)),
+              if (r['st'] == '未対応') ...[
+                const SizedBox(height: 8),
+                Row(children: [
+                  Expanded(
+                    child: TextField(
+                      controller: replies.putIfAbsent(r['id'] as int, () => TextEditingController()),
+                      decoration: const InputDecoration(isDense: true, hintText: '会員への回答（空欄なら定型文）'),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  FilledButton(onPressed: () => c.replyReport(r['id'] as int, replies[r['id']]?.text ?? ''), child: const Text('対応済みにして回答')),
+                ]),
+              ] else
+                Padding(padding: const EdgeInsets.only(top: 6), child: Text('回答：${r['reply']}', style: _mut)),
+            ]),
+          ),
+        ),
+    ]);
+  }
+}

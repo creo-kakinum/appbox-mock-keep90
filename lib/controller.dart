@@ -438,6 +438,80 @@ class AppController extends ChangeNotifier {
     commit();
   }
 
+  // ---------------- 類似アプリの利用者要望から追加（会員アプリ） ----------------
+  /// トレーニングを1件記録（同じ日・同じマシンは上書き）
+  void logWorkout(String mach, double kg, int reps, int sets) {
+    final m = me;
+    if (m == null) return;
+    s.workouts.removeWhere((w) => w['mid'] == m.id && w['day'] == s.today && w['mach'] == mach);
+    s.workouts.add({'mid': m.id, 'day': s.today, 'mach': mach, 'kg': kg, 'reps': reps, 'sets': sets});
+    say('${machineById(mach).name}を記録しました');
+    commit();
+  }
+
+  void addBody(double kg, double? fat) {
+    final m = me;
+    if (m == null) return;
+    s.body.removeWhere((x) => x['mid'] == m.id && x['day'] == s.today);
+    s.body.add({'mid': m.id, 'day': s.today, 'kg': kg, if (fat != null) 'fat': fat});
+    say('体重を記録しました');
+    commit();
+  }
+
+  void sendReport(String cat, String text) {
+    final m = me;
+    if (m == null || text.trim().isEmpty) return say('内容を入力してください');
+    s.reports.insert(0, {'id': s.rpid++, 'mid': m.id, 'store': m.store, 'day': s.today, 'cat': cat, 'text': text.trim(), 'st': '未対応', 'reply': ''});
+    addEvent(s, '${m.name} から報告：$cat');
+    say('店舗に報告しました。対応状況はこの画面でわかります');
+    commit();
+  }
+
+  void requestChange(String kind, String detail) {
+    final m = me;
+    if (m == null) return;
+    if (s.requests.any((x) => x['mid'] == m.id && x['st'] == '受付待ち')) return say('受付待ちの申請があります');
+    s.requests.insert(0, {'id': s.rpid++, 'mid': m.id, 'store': m.store, 'day': s.today, 'kind': kind, 'detail': detail, 'st': '受付待ち'});
+    addEvent(s, '${m.name} が$kindを申請（$detail）');
+    say('$kindを申請しました。店舗の確認後にお知らせします');
+    commit();
+  }
+
+  void cancelRequest(int id) {
+    s.requests.removeWhere((x) => x['id'] == id && x['st'] == '受付待ち');
+    say('申請を取り消しました');
+    commit();
+  }
+
+  // ---------------- 会員からの報告・申請（管理Web） ----------------
+  void replyReport(int id, String reply) {
+    final r = s.reports.firstWhere((x) => x['id'] == id);
+    r['st'] = '対応済み';
+    r['reply'] = reply.trim().isEmpty ? 'ご報告ありがとうございます。対応いたしました。' : reply.trim();
+    final m = memberById(s, r['mid'] as String);
+    if (m != null) pushNotice(s, m, 'info', '報告への回答が届きました', '「${r['cat']}」：${r['reply']}');
+    addLog(s, admin?.name ?? '', '報告に回答', r['mid'] as String, '未対応', '対応済み');
+    say('回答を送りました');
+    commit();
+  }
+
+  void decideRequest(int id, bool ok) {
+    final r = s.requests.firstWhere((x) => x['id'] == id);
+    final m = memberById(s, r['mid'] as String);
+    r['st'] = ok ? '承認' : '差し戻し';
+    if (m != null) {
+      if (ok && r['kind'] == '休会') {
+        final months = int.tryParse((r['detail'] as String).replaceAll(RegExp(r'[^0-9]'), '')) ?? 1;
+        m.status = '休会';
+        m.pauseEnd = s.today + 30 * months;
+      }
+      pushNotice(s, m, 'info', '${r['kind']}の申請について', ok ? '${r['kind']}（${r['detail']}）を承認しました。' : '申請内容を確認させてください。店舗スタッフにお声がけください。');
+    }
+    addLog(s, admin?.name ?? '', '${r['kind']}申請', r['mid'] as String, '受付待ち', r['st'] as String);
+    say(ok ? '承認しました' : '差し戻しました');
+    commit();
+  }
+
   // ---------------- 差別化機能（管理Web・操作パネル） ----------------
   void nearby(String mid) {
     final err = nearbyNotice(s, memberById(s, mid)!);

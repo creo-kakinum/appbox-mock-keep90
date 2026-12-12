@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -70,6 +71,9 @@ class QuickMenu extends StatelessWidget {
     final cps = myCoupons(s, m).length;
     final cn = crowd(s, m.store, DateTime.now().hour);
     final bd = badges(s, m);
+    final tw = s.workouts.where((w) => w['mid'] == m.id && w['day'] == s.today).length;
+    final bl = bodyOf(s, m.id);
+    final bw = bl.isEmpty ? null : (bl.last['kg'] as num).toDouble();
     Widget tile(IconData icon, Color col, String t, String sub, VoidCallback onTap, {bool strong = false}) => Expanded(
           child: SoftCard(
             margin: const EdgeInsets.only(bottom: 10),
@@ -97,6 +101,11 @@ class QuickMenu extends StatelessWidget {
         tile(Icons.groups_outlined, const Color(0xFF16A34A), '混雑状況', crowdLabel(cn), () => _open(context, () => CrowdPage(c: c, m: m), 'SCR-M13')),
         const SizedBox(width: 10),
         tile(Icons.emoji_events_outlined, const Color(0xFFD97706), 'バッジ', '${bd.where((b) => b.$4).length}/${bd.length} 獲得', () => _open(context, () => BadgePage(c: c, m: m), 'SCR-M14')),
+      ]),
+      Row(children: [
+        tile(Icons.fitness_center, K.blue, 'トレーニング', tw > 0 ? '今日 $tw種目' : 'マシンの使い方・記録', () => _open(context, () => TrainingPage(c: c, m: m), 'SCR-M17')),
+        const SizedBox(width: 10),
+        tile(Icons.monitor_weight_outlined, K.violet, '体重', bw == null ? '記録する' : '${bw.toStringAsFixed(1)}kg', () => _open(context, () => BodyPage(c: c, m: m), 'SCR-M19')),
       ]),
     ]));
   }
@@ -277,6 +286,29 @@ class CrowdPage extends StatelessWidget {
           ),
         ),
         SoftCard(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const SectionTitle('ほかの店舗の混み具合', icon: Icons.store_mall_directory_outlined),
+            for (final st in s.stores.where((x) => !x.cmp && x.id != m.store))
+              Builder(builder: (_) {
+                final n = crowd(s, st.id, h0);
+                final col = n < 10 ? K.green : (n < 22 ? K.amber : K.ember);
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Row(children: [
+                    IconTile(Icons.place_outlined, color: col, size: 34),
+                    const SizedBox(width: 10),
+                    Expanded(child: Text(st.name, style: T.title)),
+                    Pill(crowdLabel(n), color: col),
+                    const SizedBox(width: 8),
+                    SizedBox(width: 44, child: Text('$n人', textAlign: TextAlign.right, style: nf(16, color: K.ink))),
+                  ]),
+                );
+              }),
+            const SizedBox(height: 4),
+            const Text('会員は全店舗を利用できます。空いている店舗を選べます。', style: T.cap),
+          ]),
+        ),
+        SoftCard(
           child: Padding(
             padding: EdgeInsets.zero,
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -342,6 +374,8 @@ class BadgePage extends StatelessWidget {
       ]);
   }
 }
+
+void openMemberPage(BuildContext context, AppController c, String sid, Widget Function() page) => _push(context, c, sid, page);
 
 void _push(BuildContext context, AppController c, String sid, Widget Function() page) {
   c.memberScreenId = sid;
@@ -602,5 +636,596 @@ class BuddyPage extends StatelessWidget {
             ),
           ),
       ]);
+  }
+}
+
+// =====================================================================
+// 類似アプリの利用者要望から追加した画面
+// ・トレーニング記録（前回の重量・回数を表示、休憩タイマー）
+// ・マシンの使い方ガイド（初心者の「使い方がわからない」に対応）
+// ・体重・体脂肪の記録とグラフ
+// ・店舗への報告（故障・清掃・マナー）と回答の確認
+// ・休会・プラン変更をアプリから申請
+// =====================================================================
+
+/// トレーニング：マシン一覧
+class TrainingPage extends StatelessWidget {
+  const TrainingPage({super.key, required this.c, required this.m});
+  final AppController c;
+  final Member m;
+  @override
+  Widget build(BuildContext context) {
+    final s = c.s;
+    final today = s.workouts.where((w) => w['mid'] == m.id && w['day'] == s.today).length;
+    final days = s.workouts.where((w) => w['mid'] == m.id).map((w) => w['day']).toSet().length;
+    return _Sub(title: 'トレーニング', lead: 'マシンを選ぶと、使い方と前回の記録が見られます。記録は自動で残ります。', children: [
+      Row(children: [
+        Expanded(child: _stat('今日の記録', '$today', '種目')),
+        const SizedBox(width: 10),
+        Expanded(child: _stat('記録した日', '$days', '日')),
+      ]),
+      const SizedBox(height: 4),
+      const SectionTitle('マシンを選ぶ', icon: Icons.fitness_center),
+      for (final mc in machines)
+        Builder(builder: (context) {
+          final last = lastWorkout(s, m.id, mc.id);
+          final done = last != null && last['day'] == s.today;
+          return SoftCard(
+            margin: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.all(14),
+            onTap: () => _push(context, c, 'SCR-M18', () => MachinePage(c: c, m: m, mc: mc)),
+            child: Row(children: [
+              IconTile(mc.cardio ? Icons.directions_bike : Icons.fitness_center, color: mc.cardio ? K.green : K.blue, size: 44),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(mc.name, style: T.title),
+                  Text(mc.part, style: T.cap),
+                ]),
+              ),
+              if (done)
+                const Pill('今日済み', icon: Icons.check_rounded, color: K.green)
+              else if (last != null && !mc.cardio)
+                Text('前回 ${_kg(last['kg'])}kg×${last['reps']}', style: T.cap.copyWith(color: K.ink, fontWeight: FontWeight.w700))
+              else
+                const Pill('はじめて', color: K.ember),
+              const Icon(Icons.chevron_right_rounded, color: K.mut),
+            ]),
+          );
+        }),
+    ]);
+  }
+
+  Widget _stat(String label, String v, String unit) => SoftCard(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(label, style: T.cap),
+          const SizedBox(height: 6),
+          Row(crossAxisAlignment: CrossAxisAlignment.end, children: [Text(v, style: nf(30, color: K.ink)), Padding(padding: const EdgeInsets.only(bottom: 3, left: 3), child: Text(unit, style: T.cap))]),
+        ]),
+      );
+}
+
+String _kg(dynamic v) {
+  final d = (v as num).toDouble();
+  return d == d.roundToDouble() ? d.toInt().toString() : d.toStringAsFixed(1);
+}
+
+/// マシン詳細：使い方ガイド＋記録＋休憩タイマー
+class MachinePage extends StatefulWidget {
+  const MachinePage({super.key, required this.c, required this.m, required this.mc});
+  final AppController c;
+  final Member m;
+  final Machine mc;
+  @override
+  State<MachinePage> createState() => _MachinePageState();
+}
+
+class _MachinePageState extends State<MachinePage> with SingleTickerProviderStateMixin {
+  late final AnimationController demo = AnimationController(vsync: this, duration: const Duration(milliseconds: 2400))..repeat();
+  late double kg;
+  late int reps;
+  late int sets;
+  int rest = 0;
+  Timer? t;
+
+  @override
+  void initState() {
+    super.initState();
+    final last = lastWorkout(widget.c.s, widget.m.id, widget.mc.id, before: widget.c.s.today);
+    kg = last == null ? widget.mc.startKg : (last['kg'] as num).toDouble();
+    reps = last == null ? (widget.mc.cardio ? 15 : 10) : last['reps'] as int;
+    sets = last == null ? (widget.mc.cardio ? 1 : 3) : last['sets'] as int;
+  }
+
+  @override
+  void dispose() {
+    demo.dispose();
+    t?.cancel();
+    super.dispose();
+  }
+
+  void _rest() {
+    t?.cancel();
+    setState(() => rest = 60);
+    t = Timer.periodic(const Duration(seconds: 1), (x) {
+      if (!mounted) return;
+      setState(() => rest--);
+      if (rest <= 0) {
+        x.cancel();
+        widget.c.say('休憩終了。次のセットへ');
+      }
+    });
+  }
+
+  Widget _stepper(String label, String value, VoidCallback dec, VoidCallback inc) => Expanded(
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          decoration: BoxDecoration(color: K.bg, borderRadius: BorderRadius.circular(16)),
+          child: Column(children: [
+            Text(label, style: T.cap),
+            const SizedBox(height: 4),
+            Text(value, style: nf(24, color: K.ink)),
+            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              IconButton(visualDensity: VisualDensity.compact, onPressed: dec, icon: const Icon(Icons.remove_circle_outline, color: K.mut)),
+              IconButton(visualDensity: VisualDensity.compact, onPressed: inc, icon: const Icon(Icons.add_circle, color: K.ember)),
+            ]),
+          ]),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final c = widget.c;
+    final mc = widget.mc;
+    final s = c.s;
+    final last = lastWorkout(s, widget.m.id, mc.id, before: s.today);
+    final hist = s.workouts.where((w) => w['mid'] == widget.m.id && w['mach'] == mc.id).toList()..sort((a, b) => (b['day'] as int).compareTo(a['day'] as int));
+    return _Sub(title: mc.name, lead: '${mc.part}を鍛えるマシンです', children: [
+      // ---- 動きのイメージ（動画の代わりの簡易アニメーション）
+      SoftCard(
+        padding: EdgeInsets.zero,
+        child: Container(
+          height: 170,
+          decoration: BoxDecoration(gradient: K.inkGrad, borderRadius: BorderRadius.circular(22)),
+          child: Stack(children: [
+            const Positioned(right: -40, top: -40, child: Glow(size: 180, opacity: .4)),
+            Center(
+              child: AnimatedBuilder(
+                animation: demo,
+                builder: (context, _) {
+                  final v = (math.sin(demo.value * math.pi * 2) + 1) / 2;
+                  return CustomPaint(size: const Size(220, 130), painter: _MotionPainter(v, mc.cardio));
+                },
+              ),
+            ),
+            const Positioned(left: 14, top: 12, child: Pill('動きのイメージ', color: Colors.white, icon: Icons.play_circle_outline)),
+          ]),
+        ),
+      ),
+      SoftCard(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const SectionTitle('使い方', icon: Icons.menu_book_rounded),
+          for (var i = 0; i < mc.steps.length; i++)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Container(
+                  width: 24,
+                  height: 24,
+                  alignment: Alignment.center,
+                  decoration: const BoxDecoration(gradient: K.emberGrad, shape: BoxShape.circle),
+                  child: Text('${i + 1}', style: nf(13, color: Colors.white)),
+                ),
+                const SizedBox(width: 10),
+                Expanded(child: Text(mc.steps[i], style: T.body.copyWith(color: K.ink))),
+              ]),
+            ),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(color: const Color(0xFFFFF8EC), borderRadius: BorderRadius.circular(14)),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Icon(Icons.lightbulb_rounded, size: 18, color: K.amber),
+              const SizedBox(width: 8),
+              Expanded(child: Text(mc.tip, style: T.body.copyWith(fontSize: 13))),
+            ]),
+          ),
+          if (!mc.cardio) Padding(padding: const EdgeInsets.only(top: 10), child: Text('はじめての方の目安：${_kg(mc.startKg)}kg × 10回 × 3セット', style: T.cap)),
+        ]),
+      ),
+      SoftCard(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            const Expanded(child: Text('今日の記録', style: T.h2)),
+            if (last != null) Pill('前回 ${fmtDay(last['day'] as int)}  ${mc.cardio ? '${last['reps']}分' : '${_kg(last['kg'])}kg×${last['reps']}回'}', color: K.ink),
+          ]),
+          const SizedBox(height: 12),
+          Row(children: [
+            if (!mc.cardio) ...[
+              _stepper('重さ kg', _kg(kg), () => setState(() => kg = math.max(0, kg - 2.5)), () => setState(() => kg += 2.5)),
+              const SizedBox(width: 8),
+            ],
+            _stepper(mc.cardio ? '時間 分' : '回数', '$reps', () => setState(() => reps = math.max(1, reps - 1)), () => setState(() => reps++)),
+            if (!mc.cardio) ...[
+              const SizedBox(width: 8),
+              _stepper('セット', '$sets', () => setState(() => sets = math.max(1, sets - 1)), () => setState(() => sets++)),
+            ],
+          ]),
+          if (last != null && !mc.cardio && kg > (last['kg'] as num).toDouble())
+            const Padding(padding: EdgeInsets.only(top: 10), child: Pill('前回より重く！', icon: Icons.trending_up_rounded, color: K.green)),
+          const SizedBox(height: 14),
+          Row(children: [
+            Expanded(
+              child: GhostButton(
+                rest > 0 ? '休憩 あと$rest秒' : '休憩タイマー 60秒',
+                icon: Icons.timer_outlined,
+                color: rest > 0 ? K.ember : null,
+                onPressed: _rest,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(child: PrimaryButton('記録する', icon: Icons.check_rounded, onPressed: () => c.logWorkout(mc.id, kg, reps, sets))),
+          ]),
+        ]),
+      ),
+      if (hist.isNotEmpty)
+        SoftCard(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const SectionTitle('これまでの記録', icon: Icons.history_rounded),
+            for (final w in hist.take(6))
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Row(children: [
+                  SizedBox(width: 90, child: Text(fmtDay(w['day'] as int), style: T.cap)),
+                  Expanded(child: Text(mc.cardio ? '${w['reps']}分' : '${_kg(w['kg'])}kg × ${w['reps']}回 × ${w['sets']}セット', style: T.title.copyWith(fontSize: 14))),
+                ]),
+              ),
+          ]),
+        ),
+    ]);
+  }
+}
+
+/// 動きのイメージ：棒人間がマシンを押す・こぐ
+class _MotionPainter extends CustomPainter {
+  _MotionPainter(this.v, this.cardio);
+  final double v;
+  final bool cardio;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()
+      ..color = Colors.white
+      ..strokeWidth = 6
+      ..strokeCap = StrokeCap.round
+      ..style = PaintingStyle.stroke;
+    final a = Paint()
+      ..color = K.ember2
+      ..strokeWidth = 7
+      ..strokeCap = StrokeCap.round;
+    final cx = size.width * .4;
+    // 座面と背もたれ
+    canvas.drawLine(Offset(cx - 50, size.height - 20), Offset(cx + 20, size.height - 20), Paint()
+      ..color = Colors.white24
+      ..strokeWidth = 8
+      ..strokeCap = StrokeCap.round);
+    canvas.drawLine(Offset(cx - 50, size.height - 20), Offset(cx - 50, 20), Paint()
+      ..color = Colors.white24
+      ..strokeWidth = 8
+      ..strokeCap = StrokeCap.round);
+    // 体
+    final hip = Offset(cx - 30, size.height - 30);
+    final sh = Offset(cx - 36, 40);
+    canvas.drawCircle(Offset(cx - 34, 22), 12, Paint()..color = Colors.white);
+    canvas.drawLine(hip, sh, p);
+    if (cardio) {
+      final ang = v * math.pi * 2;
+      final ped = Offset(cx + 40, size.height - 22);
+      final foot = ped + Offset(math.cos(ang) * 16, math.sin(ang) * 16);
+      canvas.drawCircle(ped, 18, Paint()
+        ..color = Colors.white24
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3);
+      final knee = Offset((hip.dx + foot.dx) / 2 + 6, math.min(hip.dy, foot.dy) - 22);
+      canvas.drawLine(hip, knee, p);
+      canvas.drawLine(knee, foot, a);
+      canvas.drawLine(sh, Offset(cx + 30, 56), p);
+    } else {
+      final reach = 40 + 50 * v;
+      final hand = Offset(sh.dx + reach, sh.dy + 14);
+      final elbow = Offset(sh.dx + reach * .5, sh.dy + 26 - 10 * v);
+      canvas.drawLine(sh, elbow, p);
+      canvas.drawLine(elbow, hand, a);
+      canvas.drawLine(Offset(hand.dx, hand.dy - 16), Offset(hand.dx, hand.dy + 16), Paint()
+        ..color = K.ember
+        ..strokeWidth = 8
+        ..strokeCap = StrokeCap.round);
+      canvas.drawLine(hip, Offset(cx + 10, size.height - 30), p);
+      canvas.drawLine(Offset(cx + 10, size.height - 30), Offset(cx + 16, size.height - 4), p);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _MotionPainter old) => old.v != v;
+}
+
+/// 体重・体脂肪の記録とグラフ
+class BodyPage extends StatefulWidget {
+  const BodyPage({super.key, required this.c, required this.m});
+  final AppController c;
+  final Member m;
+  @override
+  State<BodyPage> createState() => _BodyPageState();
+}
+
+class _BodyPageState extends State<BodyPage> {
+  final kg = TextEditingController();
+  final fat = TextEditingController();
+  @override
+  Widget build(BuildContext context) {
+    final c = widget.c;
+    final list = bodyOf(c.s, widget.m.id);
+    final first = list.isEmpty ? null : (list.first['kg'] as num).toDouble();
+    final lastV = list.isEmpty ? null : (list.last['kg'] as num).toDouble();
+    if (kg.text.isEmpty && lastV != null) kg.text = lastV.toStringAsFixed(1);
+    final diff = first == null ? 0.0 : lastV! - first;
+    return _Sub(title: '体重・体脂肪', lead: '週に1回、同じ時間帯に測るのがおすすめです', children: [
+      SoftCard(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('いまの体重', style: T.cap),
+              Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                Text(lastV == null ? '--' : lastV.toStringAsFixed(1), style: nf(36, color: K.ink)),
+                const Padding(padding: EdgeInsets.only(bottom: 4, left: 3), child: Text('kg', style: T.cap)),
+              ]),
+            ]),
+            const Spacer(),
+            if (list.length > 1) Pill('入会から ${diff > 0 ? '+' : ''}${diff.toStringAsFixed(1)}kg', icon: diff <= 0 ? Icons.trending_down_rounded : Icons.trending_up_rounded, color: diff <= 0 ? K.green : K.ember),
+          ]),
+          const SizedBox(height: 14),
+          SizedBox(
+            height: 150,
+            child: list.length < 2
+                ? const Center(child: Text('2回以上記録するとグラフが表示されます', style: T.cap))
+                : CustomPaint(size: Size.infinite, painter: _LinePainter([for (final x in list) (x['kg'] as num).toDouble()])),
+          ),
+          if (list.length > 1)
+            Row(children: [Text(fmtDay(list.first['day'] as int), style: T.cap), const Spacer(), Text(fmtDay(list.last['day'] as int), style: T.cap)]),
+        ]),
+      ),
+      SoftCard(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('今日の記録', style: T.h2),
+          const SizedBox(height: 12),
+          Row(children: [
+            Expanded(child: TextField(controller: kg, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: '体重', suffixText: 'kg'))),
+            const SizedBox(width: 10),
+            Expanded(child: TextField(controller: fat, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: '体脂肪率（任意）', suffixText: '%'))),
+          ]),
+          const SizedBox(height: 14),
+          PrimaryButton('記録する', icon: Icons.check_rounded, onPressed: () {
+            final v = double.tryParse(kg.text);
+            if (v == null || v < 20 || v > 250) return c.say('体重を正しく入力してください');
+            c.addBody(v, double.tryParse(fat.text));
+          }),
+          const SizedBox(height: 8),
+          const Text('体組成計やヘルスケアアプリとの連携は本番で対応予定です（モックでは手入力のみ）', style: T.cap),
+        ]),
+      ),
+    ]);
+  }
+}
+
+class _LinePainter extends CustomPainter {
+  _LinePainter(this.vals);
+  final List<double> vals;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final mn = vals.reduce(math.min) - .5;
+    final mx = vals.reduce(math.max) + .5;
+    Offset pt(int i) => Offset(size.width * i / (vals.length - 1), size.height - 10 - (size.height - 20) * (vals[i] - mn) / (mx - mn));
+    final grid = Paint()
+      ..color = const Color(0xFFEDEFF2)
+      ..strokeWidth = 1;
+    for (var i = 0; i < 4; i++) {
+      final y = 10 + (size.height - 20) * i / 3;
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), grid);
+    }
+    final path = Path()..moveTo(pt(0).dx, pt(0).dy);
+    for (var i = 1; i < vals.length; i++) {
+      final a = pt(i - 1), b = pt(i);
+      path.cubicTo((a.dx + b.dx) / 2, a.dy, (a.dx + b.dx) / 2, b.dy, b.dx, b.dy);
+    }
+    final fill = Path.from(path)
+      ..lineTo(size.width, size.height)
+      ..lineTo(0, size.height)
+      ..close();
+    canvas.drawPath(fill, Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [K.ember.withValues(alpha: .22), K.ember.withValues(alpha: 0)]).createShader(Offset.zero & size));
+    canvas.drawPath(path, Paint()
+      ..color = K.ember
+      ..strokeWidth = 3
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round);
+    final l = pt(vals.length - 1);
+    canvas.drawCircle(l, 6, Paint()..color = Colors.white);
+    canvas.drawCircle(l, 4, Paint()..color = K.ember);
+  }
+
+  @override
+  bool shouldRepaint(covariant _LinePainter old) => old.vals != vals;
+}
+
+/// 店舗への報告（故障・清掃・マナーなど）
+class ReportPage extends StatefulWidget {
+  const ReportPage({super.key, required this.c, required this.m});
+  final AppController c;
+  final Member m;
+  @override
+  State<ReportPage> createState() => _ReportPageState();
+}
+
+class _ReportPageState extends State<ReportPage> {
+  String cat = reportCats.first;
+  final text = TextEditingController();
+  @override
+  Widget build(BuildContext context) {
+    final c = widget.c;
+    final mine = c.s.reports.where((r) => r['mid'] == widget.m.id).toList();
+    return _Sub(title: '店舗に報告する', lead: 'マシンの不具合や清掃、気になったことをスタッフに伝えられます。匿名ではなく会員番号つきで届きます。', children: [
+      SoftCard(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('種類', style: T.label),
+          const SizedBox(height: 8),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final x in reportCats)
+              ChoiceChip(
+                label: Text(x),
+                selected: cat == x,
+                selectedColor: K.emberSoft,
+                labelStyle: TextStyle(fontWeight: FontWeight.w700, color: cat == x ? K.ember : K.sub),
+                onSelected: (_) => setState(() => cat = x),
+              ),
+          ]),
+          const SizedBox(height: 14),
+          TextField(controller: text, maxLines: 3, decoration: const InputDecoration(hintText: '例：3番のトレッドミルから異音がします')),
+          const SizedBox(height: 14),
+          PrimaryButton('送信する', icon: Icons.send_rounded, onPressed: () {
+            c.sendReport(cat, text.text);
+            if (text.text.trim().isNotEmpty) text.clear();
+          }),
+        ]),
+      ),
+      if (mine.isNotEmpty) ...[
+        const SectionTitle('送った報告', icon: Icons.history_rounded),
+        for (final r in mine)
+          SoftCard(
+            margin: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.all(14),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Pill(r['cat'] as String, color: K.ink),
+                const Spacer(),
+                Pill(r['st'] as String, color: r['st'] == '対応済み' ? K.green : K.amber),
+              ]),
+              const SizedBox(height: 8),
+              Text(r['text'] as String, style: T.body.copyWith(color: K.ink)),
+              Text(fmtDay(r['day'] as int), style: T.cap),
+              if ((r['reply'] as String).isNotEmpty)
+                Container(
+                  margin: const EdgeInsets.only(top: 8),
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(color: K.bg, borderRadius: BorderRadius.circular(12)),
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const Icon(Icons.support_agent_rounded, size: 18, color: K.green),
+                    const SizedBox(width: 8),
+                    Expanded(child: Text(r['reply'] as String, style: T.body.copyWith(fontSize: 13))),
+                  ]),
+                ),
+            ]),
+          ),
+      ],
+    ]);
+  }
+}
+
+/// 休会・プラン変更の申請
+class RequestPage extends StatefulWidget {
+  const RequestPage({super.key, required this.c, required this.m});
+  final AppController c;
+  final Member m;
+  @override
+  State<RequestPage> createState() => _RequestPageState();
+}
+
+class _RequestPageState extends State<RequestPage> {
+  String kind = '休会';
+  String detail = '1か月';
+  static const opts = {
+    '休会': ['1か月', '2か月', '3か月'],
+    'プラン変更': ['平日昼プランへ', 'マンスリーへ', '家族プランへ'],
+  };
+  @override
+  Widget build(BuildContext context) {
+    final c = widget.c;
+    final mine = c.s.requests.where((r) => r['mid'] == widget.m.id).toList();
+    final pending = mine.where((r) => r['st'] == '受付待ち').toList();
+    return _Sub(title: '休会・プラン変更', lead: '店舗に行かなくても、アプリから申請できます。スタッフの確認後に反映され、お知らせが届きます。', children: [
+      if (pending.isNotEmpty)
+        SoftCard(
+          color: K.emberSoft,
+          child: Row(children: [
+            const IconTile(Icons.hourglass_top_rounded, size: 40),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('${pending.first['kind']}（${pending.first['detail']}）を申請中', style: T.title),
+                Text('${fmtDay(pending.first['day'] as int)}に受付・店舗で確認中です', style: T.cap),
+              ]),
+            ),
+            TextButton(onPressed: () => c.cancelRequest(pending.first['id'] as int), child: const Text('取り消す')),
+          ]),
+        ),
+      SoftCard(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('手続き', style: T.label),
+          const SizedBox(height: 8),
+          Row(children: [
+            for (final k in opts.keys) ...[
+              Expanded(
+                child: Pressable(
+                  onTap: () => setState(() {
+                    kind = k;
+                    detail = opts[k]!.first;
+                  }),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    decoration: BoxDecoration(
+                      color: kind == k ? K.emberSoft : K.bg,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: kind == k ? K.ember : Colors.transparent, width: 1.5),
+                    ),
+                    child: Column(children: [
+                      Icon(k == '休会' ? Icons.pause_circle_outline : Icons.swap_horiz_rounded, color: kind == k ? K.ember : K.mut),
+                      const SizedBox(height: 4),
+                      Text(k, style: T.title.copyWith(color: kind == k ? K.ember : K.ink)),
+                    ]),
+                  ),
+                ),
+              ),
+              if (k == '休会') const SizedBox(width: 10),
+            ],
+          ]),
+          const SizedBox(height: 14),
+          Text(kind == '休会' ? '期間' : '変更先', style: T.label),
+          const SizedBox(height: 8),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final x in opts[kind]!)
+              ChoiceChip(
+                label: Text(x),
+                selected: detail == x,
+                selectedColor: K.emberSoft,
+                labelStyle: TextStyle(fontWeight: FontWeight.w700, color: detail == x ? K.ember : K.sub),
+                onSelected: (_) => setState(() => detail = x),
+              ),
+          ]),
+          const SizedBox(height: 12),
+          Text(kind == '休会' ? '休会中は月500円（税込）です。休会中もアプリで記録・予約の確認ができ、いつでも復帰を申し込めます。' : '変更は翌月1日から反映されます（モックの料金表示はありません）。', style: T.cap),
+          const SizedBox(height: 14),
+          PrimaryButton('申請する', icon: Icons.send_rounded, onPressed: pending.isEmpty ? () => c.requestChange(kind, detail) : null),
+        ]),
+      ),
+      if (mine.any((r) => r['st'] != '受付待ち')) ...[
+        const SectionTitle('これまでの申請', icon: Icons.history_rounded),
+        for (final r in mine.where((r) => r['st'] != '受付待ち'))
+          SoftCard(
+            margin: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.all(14),
+            child: Row(children: [
+              Expanded(child: Text('${r['kind']}（${r['detail']}）・${fmtDay(r['day'] as int)}', style: T.title)),
+              Pill(r['st'] as String, color: r['st'] == '承認' ? K.green : K.amber),
+            ]),
+          ),
+      ],
+    ]);
   }
 }

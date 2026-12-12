@@ -319,6 +319,11 @@ class AppState {
     List<Map<String, dynamic>>? lapseLog,
     List<Map<String, dynamic>>? followHist,
     List<Map<String, dynamic>>? nearby,
+    List<Map<String, dynamic>>? workouts,
+    List<Map<String, dynamic>>? body,
+    List<Map<String, dynamic>>? reports,
+    List<Map<String, dynamic>>? requests,
+    this.rpid = 1,
   })  : coupons = coupons ?? <Coupon>[],
         issued = issued ?? <Issued>[],
         classes = classes ?? <ClassSlot>[],
@@ -328,6 +333,10 @@ class AppState {
         lapseLog = lapseLog ?? <Map<String, dynamic>>[],
         followHist = followHist ?? <Map<String, dynamic>>[],
         nearby = nearby ?? <Map<String, dynamic>>[],
+        workouts = workouts ?? <Map<String, dynamic>>[],
+        body = body ?? <Map<String, dynamic>>[],
+        reports = reports ?? <Map<String, dynamic>>[],
+        requests = requests ?? <Map<String, dynamic>>[],
         termsLog = termsLog ?? {'1': '初版'},
         follow = follow ?? <FollowRec>[],
         notices = notices ?? <Notice>[],
@@ -367,13 +376,23 @@ class AppState {
   List<Map<String, dynamic>> lapseLog; // 途切れ通知の送信と再来店 {mid, day, v, back}
   List<Map<String, dynamic>> followHist; // 過去の声かけと再来店 {day, method, result, ret}
   List<Map<String, dynamic>> nearby; // 通りがかり通知と来店 {mid, day, back}
+  List<Map<String, dynamic>> workouts; // トレーニング記録 {mid, day, mach, kg, reps, sets}
+  List<Map<String, dynamic>> body; // 体重・体脂肪率 {mid, day, kg, fat}
+  List<Map<String, dynamic>> reports; // 設備・清掃などの報告 {id, mid, store, day, cat, text, st, reply}
+  List<Map<String, dynamic>> requests; // 休会・プラン変更の申請 {id, mid, store, day, kind, detail, st}
+  int rpid;
 
   Map<String, dynamic> toJson() => {
-        'v': 5,
+        'v': 6,
         'buddies': buddies.map((e) => e.toJson()).toList(),
         'lapseLog': lapseLog,
         'followHist': followHist,
         'nearby': nearby,
+        'workouts': workouts,
+        'body': body,
+        'reports': reports,
+        'requests': requests,
+        'rpid': rpid,
         'qrKey': qrKey,
         'coupons': coupons.map((e) => e.toJson()).toList(),
         'issued': issued.map((e) => e.toJson()).toList(),
@@ -440,6 +459,11 @@ class AppState {
       lapseLog: _l(j['lapseLog']).map((e) => Map<String, dynamic>.from(m(e))).toList(),
       followHist: _l(j['followHist']).map((e) => Map<String, dynamic>.from(m(e))).toList(),
       nearby: _l(j['nearby']).map((e) => Map<String, dynamic>.from(m(e))).toList(),
+      workouts: _l(j['workouts']).map((e) => Map<String, dynamic>.from(m(e))).toList(),
+      body: _l(j['body']).map((e) => Map<String, dynamic>.from(m(e))).toList(),
+      reports: _l(j['reports']).map((e) => Map<String, dynamic>.from(m(e))).toList(),
+      requests: _l(j['requests']).map((e) => Map<String, dynamic>.from(m(e))).toList(),
+      rpid: _i(j['rpid'], 1),
     );
   }
 }

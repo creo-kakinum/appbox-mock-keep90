@@ -118,6 +118,8 @@ class AdminApp extends StatelessWidget {
         return _Cmp(c: c);
       case 'logs':
         return _Logs(c: c);
+      case 'inbox':
+        return InboxPage(c: c, a: a);
       default:
         return _Users(c: c);
     }

@@ -30,6 +30,7 @@ const pagePerm = {
   'cmp': ['hq'],
   'logs': ['manager', 'hq', 'admin'],
   'users': ['admin'],
+  'inbox': ['trainer', 'manager'],
 };
 const pageNames = {
   'dash': 'ダッシュボード',
@@ -43,6 +44,7 @@ const pageNames = {
   'cmp': '比較対象の設定',
   'logs': '操作ログ',
   'users': '利用者・権限・連携',
+  'inbox': '会員からの報告・申請',
 };
 const pageIds = {
   'dash': 'SCR-A11',
@@ -56,6 +58,7 @@ const pageIds = {
   'cmp': 'SCR-A07',
   'logs': 'SCR-A08',
   'users': 'SCR-A09',
+  'inbox': 'SCR-A15',
 };
 const noticeTypes = {
   'lapse': '来店のお誘い',
@@ -298,6 +301,7 @@ AppState seedState(String sc) {
   }
   seedExtras(s, r);
   seedDiff(s, r, buddyPool);
+  seedRequests(s, r);
   addLog(s, 'システム', '初期化', 'シナリオ「${scenarios[sc]}」', '', '');
   return s;
 }
@@ -716,6 +720,77 @@ const dowNames = ['日', '月', '火', '水', '木', '金', '土'];
 const triggers = ['仕事帰りに', '朝の出勤前に', '昼休みに', '子どもの送迎のあとに', '家事が終わったら', '休日の午前に'];
 const _nicks = ['ハル', 'ソラ', 'ミオ', 'リク', 'ユイ', 'カイ', 'ナギ', 'レン', 'アオ', 'ヒナ', 'トワ', 'ユウ', 'コハク', 'サク', 'ルイ', 'ノア'];
 const planTimes = ['06:30', '07:00', '07:30', '08:00', '12:00', '12:30', '18:00', '18:30', '19:00', '19:30', '20:00', '20:30', '21:00'];
+
+// ---------------- 類似アプリの利用者要望から追加した機能 ----------------
+
+/// マシン（器具）の一覧と使い方。id, 名前, 部位, 初心者の目安kg, 手順, 注意点
+class Machine {
+  const Machine(this.id, this.name, this.part, this.startKg, this.steps, this.tip, this.cardio);
+  final String id;
+  final String name;
+  final String part;
+  final double startKg;
+  final List<String> steps;
+  final String tip;
+  final bool cardio;
+}
+
+const machines = [
+  Machine('chest', 'チェストプレス', '胸・腕', 15, ['座面の高さを、グリップが胸の中央に来るように合わせる', '背中をシートにつけ、息を吐きながら前に押す', '2秒かけてゆっくり戻す'], '肩がすくまないように、胸を張ったまま押します', false),
+  Machine('lat', 'ラットプルダウン', '背中', 20, ['太ももをパッドで固定する', '肩幅より広くバーを握り、胸に向かって引く', '肘を下ろす意識で、ゆっくり戻す'], '体を後ろに倒しすぎず、背中で引きます', false),
+  Machine('leg', 'レッグプレス', '脚・お尻', 40, ['足を肩幅で、プレートの中央に置く', 'かかとで押して脚を伸ばす（膝は伸ばし切らない）', 'ゆっくり戻し、膝が90度で止める'], '膝がつま先より内側に入らないようにします', false),
+  Machine('abd', 'アブドミナル', 'お腹', 10, ['胸の前のパッドを軽く持つ', 'おへそを覗き込むように背中を丸める', '反動を使わずゆっくり戻す'], '首ではなくお腹で丸める意識を持ちます', false),
+  Machine('bike', 'エアロバイク', '有酸素', 0, ['サドルを腰骨の高さに合わせる', '会話ができる程度の強さでこぐ', '10分から始め、慣れたら20〜30分'], '筋トレの後に行うと脂肪が使われやすくなります', true),
+  Machine('tread', 'トレッドミル', '有酸素', 0, ['セーフティキーを服につける', '時速4〜5kmのウォーキングから始める', '傾斜を2〜3%にすると負荷が上がります'], '手すりにつかまり続けないようにします', true),
+];
+
+Machine machineById(String id) => machines.firstWhere((x) => x.id == id, orElse: () => machines.first);
+
+/// そのマシンの直近の記録（前回の重量・回数を表示するため）
+Map<String, dynamic>? lastWorkout(AppState s, String mid, String mach, {int? before}) {
+  Map<String, dynamic>? best;
+  for (final w in s.workouts) {
+    if (w['mid'] != mid || w['mach'] != mach) continue;
+    if (before != null && (w['day'] as int) >= before) continue;
+    if (best == null || (w['day'] as int) >= (best['day'] as int)) best = w;
+  }
+  return best;
+}
+
+List<Map<String, dynamic>> bodyOf(AppState s, String mid) => s.body.where((x) => x['mid'] == mid).toList()..sort((a, b) => (a['day'] as int).compareTo(b['day'] as int));
+
+const reportCats = ['マシンの故障', '清掃・衛生', '利用マナー', '設備の要望', 'その他'];
+
+void seedRequests(AppState s, Rng r) {
+  final m1 = memberById(s, 'M001');
+  if (m1 != null) {
+    var kg = 64.8;
+    for (var d = m1.join; d < s.today; d += 4) {
+      kg -= .1 + r.next() * .25;
+      s.body.add({'mid': 'M001', 'day': d, 'kg': double.parse(kg.toStringAsFixed(1)), 'fat': double.parse((27.5 - (s.today - d < 0 ? 0 : (d - m1.join) * .05)).toStringAsFixed(1))});
+    }
+    for (final v in m1.visits.where((v) => v < s.today)) {
+      for (final id in ['chest', 'lat', 'leg']) {
+        final mc = machineById(id);
+        final k = mc.startKg + ((v - m1.join) / 10).floor() * 2.5;
+        s.workouts.add({'mid': 'M001', 'day': v, 'mach': id, 'kg': k, 'reps': 10, 'sets': 3});
+      }
+    }
+  }
+  final pool = s.members.where((m) => !m.deleted && !storeById(s, m.store).cmp).toList();
+  const texts = [
+    ('マシンの故障', '2番のトレッドミルのベルトが時々引っかかります'),
+    ('清掃・衛生', 'フリーウエイトエリアのプレートが床に置いたままでした'),
+    ('利用マナー', 'ベンチを長時間占有している方がいます'),
+    ('設備の要望', 'ストレッチマットをもう1枚増やしてほしいです'),
+  ];
+  for (var i = 0; i < texts.length; i++) {
+    final m = pool[(i * 7 + 3) % pool.length];
+    s.reports.add({'id': s.rpid++, 'mid': m.id, 'store': m.store, 'day': s.today - 1 - i, 'cat': texts[i].$1, 'text': texts[i].$2, 'st': i < 2 ? '未対応' : '対応済み', 'reply': i < 2 ? '' : 'ご報告ありがとうございます。対応いたしました。'});
+  }
+  final rm = pool[(11) % pool.length];
+  s.requests.add({'id': s.rpid++, 'mid': rm.id, 'store': rm.store, 'day': s.today - 1, 'kind': '休会', 'detail': '1か月', 'st': '受付待ち'});
+}
 
 void seedDiff(AppState s, Rng r, List<Member> pool) {
   s.programs.first.lapseTextB = '{name}さん、今週の目標まであと少し！15分だけの来店でもスタンプがつきます。';

@@ -125,4 +125,16 @@ void main() {
     expect(r.members.length, s.members.length);
     expect(r.members.first.visits, s.members.first.visits);
   });
+
+  test('利用者要望：前回のトレーニング記録・体重記録・報告と申請の初期データ', () {
+    final s = seedState('standard');
+    final w = lastWorkout(s, 'M001', 'chest', before: s.today);
+    expect(w, isNotNull);
+    expect(bodyOf(s, 'M001').length, greaterThan(1));
+    expect(s.reports.isNotEmpty, true);
+    expect(s.requests.any((r) => r['st'] == '受付待ち'), true);
+    final r = AppState.fromJson(Map<String, dynamic>.from(s.toJson()));
+    expect(r.workouts.length, s.workouts.length);
+    expect(r.rpid, s.rpid);
+  });
 }

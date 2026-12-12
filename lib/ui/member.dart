@@ -998,6 +998,11 @@ class _Settings extends StatelessWidget {
           ),
       ]),
       const SizedBox(height: 14),
+      _group('手続き・お問い合わせ', [
+        _row(Icons.pause_circle_outline, K.violet, '休会・プラン変更', sub: 'アプリから申請できます', onTap: () => openMemberPage(context, c, 'SCR-M21', () => RequestPage(c: c, m: m))),
+        _row(Icons.report_gmailerrorred_rounded, K.amber, '店舗に報告する', sub: '故障・清掃・マナーなど', onTap: () => openMemberPage(context, c, 'SCR-M20', () => ReportPage(c: c, m: m))),
+      ]),
+      const SizedBox(height: 14),
       _group('アカウント', [
         _row(Icons.lock_outline, K.blue, 'パスワードの変更', onTap: () => _pwSheet(context)),
         _row(Icons.description_outlined, K.mut, '利用規約・プライバシーポリシー', sub: '第${c.local.consentVer}版に同意済み'),
