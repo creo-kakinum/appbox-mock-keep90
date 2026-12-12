@@ -658,12 +658,12 @@ class _Home extends StatelessWidget {
               const SizedBox(height: 12),
               Row(children: [
                 if (!m.flex.containsKey(wk) && goal > 1) ...[
-                  Expanded(child: GhostButton('ペースを落とす', icon: Icons.speed_rounded, onPressed: c.flexWeek)),
+                  Expanded(child: GhostButton('ペース調整', icon: Icons.speed_rounded, onPressed: c.flexWeek)),
                   const SizedBox(width: 8),
                 ],
                 Expanded(
                   child: GhostButton(
-                    ticketsLeft(s, m) > 0 ? 'おやすみ券 残1' : '今月は使用済み',
+                    ticketsLeft(s, m) > 0 ? 'おやすみ券' : '今月は使用済',
                     icon: Icons.shield_outlined,
                     onPressed: ticketsLeft(s, m) > 0 ? c.useTicket : null,
                   ),

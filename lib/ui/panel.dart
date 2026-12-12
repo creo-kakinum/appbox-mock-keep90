@@ -13,8 +13,8 @@ class ScenarioPanel extends StatefulWidget {
 }
 
 class _ScenarioPanelState extends State<ScenarioPanel> {
-  String? visitId = 'M001';
-  String? memberId = 'M001';
+  late String? visitId = widget.c.local.login ?? 'M001';
+  late String? memberId = widget.c.local.login ?? 'M001';
   String scenario = 'standard';
 
   @override
