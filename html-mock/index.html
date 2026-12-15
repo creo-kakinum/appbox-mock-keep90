@@ -2,7 +2,12 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#13171c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="KEEP90">
 <title>KEEP90 動作モック（フィットネス90日定着支援）</title>
 <meta name="claude:search" content="フィットネスジムの入会後90日の定着を支援する会員アプリと管理Webアプリの動作モック。会員アプリで同意・通知許可・ログイン・入館QR・来店スタンプを操作し、管理Webでフォロー対象一覧・声かけ記録・プログラム設定・継続率レポートを確認できる。シナリオ操作パネルで日付の経過や入館を発生させ、要件の受け入れ条件を試せる。">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -52,6 +57,22 @@ label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
 .panelwrap.open{transform:none}
 .pscrim{position:fixed;inset:46px 0 0 0;background:#0005;z-index:69;display:none}.pscrim.open{display:block}
 @media(max-width:960px){.mockbar .seg{display:flex}.mockbar .lbl,.mockbar .wide{display:none}.mockbar .mbx.u-a{display:none}body.va .mockbar .mbx.u-m{display:none}body.va .mockbar .mbx.u-a{display:flex}.mockbar select{max-width:110px}body .paneh{display:none}body .phone{padding:0;border-radius:0;box-shadow:none;background:none;height:calc(100dvh - 72px);min-height:520px;max-width:none}body .scr{border-radius:18px;border:1px solid var(--line)}body .sbar{display:none}.stage{display:block;padding:12px}#secM,#secA{display:none}body:not(.va) #secM,body.va #secA{display:block}}
+/* スマホ：枠を外して端末いっぱいに表示（PCはスマホの枠に入れて表示） */
+@media(max-width:600px){
+body .hdr{padding-top:env(safe-area-inset-top);background:#13171c}
+body .stage{padding:0}
+body:not(.va){height:100dvh;overflow:hidden}
+body:not(.va) .stage{height:calc(100dvh - 46px - env(safe-area-inset-top))}
+body:not(.va) #secM{height:100%}
+body .phone{height:100%;min-height:0;border-radius:0}
+body .scr{border:0;border-radius:0}
+body .mbody{overscroll-behavior:contain}
+body .tbar{padding-bottom:max(8px,env(safe-area-inset-bottom))}
+body .admin{border:0;border-radius:0;min-height:calc(100dvh - 46px - env(safe-area-inset-top))}
+body .panelwrap{top:calc(46px + env(safe-area-inset-top));padding-bottom:max(14px,env(safe-area-inset-bottom))}
+body .pscrim{top:calc(46px + env(safe-area-inset-top))}
+body .toast{bottom:calc(90px + env(safe-area-inset-bottom))}
+}
 @media(max-width:420px){.mockbar{gap:5px;padding:0 6px}.mockbar .seg button{padding:0 8px}.mockbar .mbx{padding:0 4px 0 6px}.mockbar select{max-width:72px}.mockbar .scn{padding:0 9px}.mockbar .mbx .d7,.mockbar .mbx>svg{display:none}.mockbar>b{padding:3px 6px;font-size:10px}.mockbar .dt{font-size:11px}.mockbar .mbx button{padding:0 6px}}
 .paneh{display:flex;align-items:baseline;gap:8px;margin:0 0 10px;font-size:13px;color:var(--mut)}.paneh h2{margin:0;font-size:17px;color:var(--ink)}
 </style>

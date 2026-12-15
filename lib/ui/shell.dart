@@ -77,7 +77,10 @@ class _ShellState extends State<Shell> {
     if (!Env.isMock) {
       body = target == 'admin' ? AdminApp(c: c) : MemberApp(c: c);
     } else {
-      body = IndexedStack(index: view, children: [MemberApp(c: c), AdminApp(c: c)]);
+      // スマホでは会員アプリを画面いっぱいに、PCではスマホの枠に入れて中央に置く
+      final wide = MediaQuery.sizeOf(context).width >= 900;
+      final member = wide ? _PhoneFrame(child: MemberApp(c: c)) : MemberApp(c: c);
+      body = IndexedStack(index: view, children: [member, AdminApp(c: c)]);
     }
     return Scaffold(
       body: Stack(children: [
@@ -104,6 +107,40 @@ class _ShellState extends State<Shell> {
                 ),
         ),
       ]),
+    );
+  }
+}
+
+/// PCで会員アプリを表示するときのスマホの枠
+class _PhoneFrame extends StatelessWidget {
+  const _PhoneFrame({required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      color: const Color(0xFFE9EBEF),
+      alignment: Alignment.center,
+      child: FittedBox(
+        fit: BoxFit.contain,
+        child: Container(
+          width: 414,
+          height: 860,
+          margin: const EdgeInsets.all(20),
+          padding: const EdgeInsets.all(11),
+          decoration: BoxDecoration(
+            color: const Color(0xFF0C0E11),
+            borderRadius: BorderRadius.circular(48),
+            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .28), blurRadius: 50, offset: const Offset(0, 24))],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(38),
+            child: MediaQuery(
+              data: MediaQuery.of(context).copyWith(size: const Size(392, 838), padding: EdgeInsets.zero),
+              child: child,
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
