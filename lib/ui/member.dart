@@ -20,7 +20,13 @@ class MemberApp extends StatefulWidget {
 }
 
 class _MemberAppState extends State<MemberApp> {
-  int tab = 0; // 0 ホーム / 1 会員証 / 2 コーチ / 3 お知らせ / 4 設定
+  // 0 ホーム / 1 会員証 / 2 コーチ / 3 お知らせ / 4 設定
+  final tabN = ValueNotifier<int>(0);
+  int get tab => tabN.value;
+  set tab(int v) => tabN.value = v;
+  // サブ画面（クーポン・クラス予約など）は、アプリの上部バーと下部メニューの間で開く
+  final _nav = GlobalKey<NavigatorState>();
+  String? _lastLogin;
   Timer? _bannerTimer;
   bool _fx = false;
 
@@ -31,12 +37,30 @@ class _MemberAppState extends State<MemberApp> {
     super.initState();
     c.pushBanner.addListener(_onPush);
     c.stampFx.addListener(_onStamp);
+    _lastLogin = c.local.login;
+    c.addListener(_onCtl);
+  }
+
+  /// 会員が切り替わったら、開いているサブ画面を閉じてホームに戻す
+  void _onCtl() {
+    if (c.local.login != _lastLogin) {
+      _lastLogin = c.local.login;
+      _nav.currentState?.popUntil((r) => r.isFirst);
+      tab = 0;
+    }
+  }
+
+  void _goTab(int i) {
+    _nav.currentState?.popUntil((r) => r.isFirst);
+    setState(() => tab = i);
   }
 
   @override
   void dispose() {
     c.pushBanner.removeListener(_onPush);
     c.stampFx.removeListener(_onStamp);
+    c.removeListener(_onCtl);
+    tabN.dispose();
     _bannerTimer?.cancel();
     super.dispose();
   }
@@ -110,29 +134,46 @@ class _MemberAppState extends State<MemberApp> {
       return _Info(icon: Icons.waving_hand_outlined, title: 'ご利用は終了しました', body: '退会手続きが完了したため、アプリの利用を停止しました。ご利用ありがとうございました。', action: ('ログアウト', c.memberLogout));
     }
     final unread = c.s.notices.where((n) => n.mid == m.id && !n.read).length;
-    final pages = [
-      () => _Home(c: c, m: m, openCoach: () => setState(() => tab = 2), openCard: () => setState(() => tab = 1)),
-      () => _CardView(c: c, m: m),
-      () => _Coach(c: c, m: m),
-      () => _Notices(c: c, m: m),
-      () => _Settings(c: c, m: m),
-    ];
     c.memberScreenId = ['SCR-M04', 'SCR-M05', 'SCR-M10', 'SCR-M06', 'SCR-M07'][tab];
     if (tab == 0 && m.status == '休会') c.memberScreenId = 'SCR-M08';
     return Column(children: [
-      _AppHeader(m: m, storeName: storeById(c.s, m.store).name, unread: unread, onBell: () => setState(() => tab = 3), onAvatar: () => setState(() => tab = 4)),
+      _AppHeader(m: m, storeName: storeById(c.s, m.store).name, unread: unread, onBell: () => _goTab(3), onAvatar: () => _goTab(4)),
       Expanded(
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 220),
-          switchInCurve: Curves.easeOut,
-          transitionBuilder: (child, a) => FadeTransition(
-            opacity: a,
-            child: SlideTransition(position: Tween(begin: const Offset(0, .02), end: Offset.zero).animate(a), child: child),
+        child: ClipRect(
+          child: Navigator(
+            key: _nav,
+            onGenerateRoute: (_) => PageRouteBuilder<void>(
+              pageBuilder: (_, __, ___) => ListenableBuilder(
+                listenable: Listenable.merge([c, tabN]),
+                builder: (context, _) {
+                  final me = c.me;
+                  if (me == null) return const SizedBox.shrink();
+                  final pages = [
+                    () => _Home(c: c, m: me, openCoach: () => _goTab(2), openCard: () => _goTab(1)),
+                    () => _CardView(c: c, m: me),
+                    () => _Coach(c: c, m: me),
+                    () => _Notices(c: c, m: me),
+                    () => _Settings(c: c, m: me),
+                  ];
+                  return Material(
+                    color: K.bg,
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 220),
+                      switchInCurve: Curves.easeOut,
+                      transitionBuilder: (child, a) => FadeTransition(
+                        opacity: a,
+                        child: SlideTransition(position: Tween(begin: const Offset(0, .02), end: Offset.zero).animate(a), child: child),
+                      ),
+                      child: KeyedSubtree(key: ValueKey(tab), child: pages[tab]()),
+                    ),
+                  );
+                },
+              ),
+            ),
           ),
-          child: KeyedSubtree(key: ValueKey(tab), child: pages[tab]()),
         ),
       ),
-      _BottomBar(index: tab, unread: unread, onTap: (i) => setState(() => tab = i)),
+      _BottomBar(index: tab, unread: unread, onTap: _goTab),
     ]);
   }
 }
@@ -314,6 +355,7 @@ class _Permission extends StatelessWidget {
           onPressed: () async {
             final v = await showDialog<String>(
               context: context,
+      useRootNavigator: false,
               barrierDismissible: false,
               builder: (ctx) => AlertDialog(
                 title: const Text('“KEEP90”は通知を送信します。よろしいですか？', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
@@ -1013,6 +1055,7 @@ class _Settings extends StatelessWidget {
         _row(Icons.delete_outline, K.ember, 'アカウントを削除', titleColor: K.ember, onTap: () async {
           final ok = await showDialog<bool>(
             context: context,
+      useRootNavigator: false,
             builder: (ctx) => AlertDialog(
               title: const Text('アカウントを削除しますか？'),
               content: const Text('来店記録・スタンプ・お知らせを含む個人データを30日以内に削除し、完了をお知らせします。会費の契約は店舗での手続きが必要です。'),

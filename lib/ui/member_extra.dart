@@ -167,6 +167,7 @@ class CouponPage extends StatelessWidget {
     final cp = couponById(c.s, x.cid);
     final ok = await showDialog<bool>(
       context: context,
+      useRootNavigator: false,
       builder: (ctx) => AlertDialog(
         title: const Text('このクーポンを使いますか？'),
         content: const Text('受付でスタッフに画面を見せてから「使う」を押してください。使用後は元に戻せません。'),
@@ -182,6 +183,7 @@ class CouponPage extends StatelessWidget {
     if (!context.mounted) return;
     await showDialog<void>(
       context: context,
+      useRootNavigator: false,
       builder: (ctx) => Dialog(
         backgroundColor: _accent,
         child: Padding(
